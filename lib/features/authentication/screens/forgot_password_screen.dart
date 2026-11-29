@@ -1,6 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:gov_ease/core/app_routes.dart';
+import 'package:gov_ease/core/constants/app_colors.dart';
 import 'package:gov_ease/features/authentication/data/auth_service.dart';
 import 'package:gov_ease/features/authentication/widgets/auth_error_banner.dart';
 import 'package:gov_ease/features/authentication/widgets/auth_header.dart';
@@ -132,7 +133,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             style: TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.bold,
-              color: Color(0xFF16304F),
+              color: AppColors.primary,
             ),
           ),
 
@@ -145,7 +146,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             style: const TextStyle(
               fontSize: 13,
               height: 1.6,
-              color: Color(0xFF64748B),
+              color: AppColors.textHint,
             ),
           ),
 

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:gov_ease/core/app_routes.dart';
+import 'package:gov_ease/core/constants/app_colors.dart';
 import 'package:gov_ease/features/authentication/widgets/custom_elevated_button.dart';
 
 class AccountCreatedScreen extends StatelessWidget {
@@ -14,7 +14,6 @@ class AccountCreatedScreen extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              // مربع الأيقونة
               Container(
                 width: 64,
                 height: 64,
@@ -37,7 +36,7 @@ class AccountCreatedScreen extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
-                  color: Color(0xFF16304F),
+                  color: AppColors.textPrimary,
                 ),
               ),
 
@@ -49,7 +48,7 @@ class AccountCreatedScreen extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 13,
                   height: 1.6,
-                  color: Color(0xFF64748B),
+                  color: AppColors.textHint,
                 ),
               ),
 
