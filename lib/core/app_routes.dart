@@ -7,6 +7,7 @@ import 'package:gov_ease/features/authentication/screens/splash_screen.dart';
 import 'package:gov_ease/features/booking/screens/booking_screen.dart';
 import 'package:gov_ease/features/branches/screens/branches_screen.dart';
 import 'package:gov_ease/features/services/screens/services_catalog_screen.dart';
+import 'package:gov_ease/main_layout_screen.dart';
 
 class AppRoutes {
   // (Auth)
@@ -16,6 +17,8 @@ class AppRoutes {
   static const String accountCreated = '/account-created';
   static const String forgotPassword = '/forgot-password';
   static const String resetPassword = '/reset-password';
+
+  static const String mainLayout = 'main-layout';
 
   //(home & services & branches)
   static const String home = '/home';
@@ -44,5 +47,6 @@ class AppRoutes {
     servicesCatalog: (context) => const ServicesCatalogScreen(),
     branchDiscovery: (context) => const BranchesScreen(),
     booking: (context) => const BookingScreen(),
+    mainLayout: (context) => const MainLayoutScreen(),
   };
 }

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:gov_ease/core/constants/app_colors.dart';
+import 'package:gov_ease/features/my_bookings/screens/my_bookings_screen.dart';
+import 'package:gov_ease/features/notifications_and_profile/profile/screens/profile_screen.dart';
 import 'package:gov_ease/features/services/screens/services_catalog_screen.dart';
 
 class MainLayoutScreen extends StatefulWidget {
@@ -13,8 +15,8 @@ class _MainLayoutScreenState extends State<MainLayoutScreen> {
   int _currentIndex = 0;
 
   final List<Widget> _screens = const [
-    Center(child: Text('شاشة حسابي', style: TextStyle(fontSize: 16))),
-    Center(child: Text('شاشة حجوزاتي', style: TextStyle(fontSize: 16))),
+    ProfileScreen(),
+    MyBookingsScreen(),
     ServicesCatalogScreen(),
     Center(child: Text('شاشة الرئيسية', style: TextStyle(fontSize: 16))),
   ];
