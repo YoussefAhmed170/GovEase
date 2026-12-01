@@ -32,6 +32,7 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
+        backgroundColor: AppColors.background,
         title: Row(
           spacing: 10,
           textDirection: TextDirection.rtl,
