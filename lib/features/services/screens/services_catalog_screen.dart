@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:gov_ease/core/constants/app_colors.dart';
-import 'package:gov_ease/features/branches/models/branch_model.dart';
+
 import 'package:gov_ease/features/services/data/sample_categories.dart';
-import 'package:gov_ease/features/services/data/sample_services.dart';
+
 import 'package:gov_ease/features/services/models/service_model.dart';
 import 'package:gov_ease/features/services/screens/service_details_screen.dart';
 import 'package:gov_ease/features/services/widgets/category_tab.dart';
 import 'package:gov_ease/features/services/widgets/service_card.dart';
+import 'package:gov_ease/features/services/data/services_repository.dart';
 
 class ServicesCatalogScreen extends StatefulWidget {
   const ServicesCatalogScreen({super.key});
@@ -19,7 +20,37 @@ class _ServicesCatalogState extends State<ServicesCatalogScreen> {
   final FocusNode _searchFocusNode = FocusNode();
   String _category = "الكل";
   String _searchText = "";
+  List<ServiceModel> _services = [];
+  bool _isLoading = true;
   final searchController = TextEditingController();
+
+  Future<void> _loadServices() async {
+    try {
+      final services = await ServicesRepository().getServices();
+
+      if (!mounted) return;
+
+      setState(() {
+        _services = services;
+        _isLoading = false;
+      });
+    } catch (e) {
+      debugPrint('Failed to load services: $e');
+
+      if (!mounted) return;
+
+      setState(() {
+        _isLoading = false;
+      });
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _loadServices();
+  }
+
   @override
   void dispose() {
     searchController.dispose();
@@ -30,8 +61,8 @@ class _ServicesCatalogState extends State<ServicesCatalogScreen> {
   @override
   Widget build(BuildContext context) {
     List<ServiceModel> filterdServices = _category == "الكل"
-        ? services
-        : services.where((element) => element.category == _category).toList();
+        ? _services
+        : _services.where((element) => element.category == _category).toList();
     if (_searchText.isNotEmpty) {
       filterdServices = filterdServices
           .where((element) => element.name.contains(_searchText))
@@ -39,6 +70,7 @@ class _ServicesCatalogState extends State<ServicesCatalogScreen> {
     }
     return Scaffold(
       appBar: AppBar(
+        backgroundColor: AppColors.background,
         title: Align(
           alignment: AlignmentGeometry.centerRight,
           child: Text(
@@ -58,7 +90,7 @@ class _ServicesCatalogState extends State<ServicesCatalogScreen> {
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             Text(
-              " ${services.length} خدمة في ${sampleCategories.length - 1} جهات ",
+              " ${_services.length} خدمة في ${sampleCategories.length - 1} جهات ",
               textDirection: TextDirection.rtl,
               style: TextStyle(color: AppColors.textHint),
             ),
@@ -101,7 +133,9 @@ class _ServicesCatalogState extends State<ServicesCatalogScreen> {
               },
             ),
             Expanded(
-              child: filterdServices.isEmpty
+              child: _isLoading
+                  ? const Center(child: CircularProgressIndicator())
+                  : filterdServices.isEmpty
                   ? Padding(
                       padding: const EdgeInsets.only(top: 50),
                       child: SingleChildScrollView(

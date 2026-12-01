@@ -1,5 +1,3 @@
-import 'package:flutter/material.dart';
-
 class ServiceModel {
   String name;
   String category;
@@ -24,4 +22,34 @@ class ServiceModel {
     required this.steps,
     required this.iconPath,
   });
+
+  factory ServiceModel.fromMap(Map<String, dynamic> data) {
+    return ServiceModel(
+      name: data['name'],
+      category: data['category'],
+      description: data['description'],
+      bookingMethod: data['bookingMethod'],
+      processingDuration: data['processingDuration'],
+      fee: (data['fee'] as num).toDouble(),
+      requiredDocuments: List<String>.from(data['requiredDocuments']),
+      eligibilityConditions: List<String>.from(data['eligibilityConditions']),
+      steps: List<String>.from(data['steps']),
+      iconPath: data['iconPath'],
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return {
+      'name': name,
+      'category': category,
+      'description': description,
+      'bookingMethod': bookingMethod,
+      'processingDuration': processingDuration,
+      'fee': fee,
+      'requiredDocuments': requiredDocuments,
+      'eligibilityConditions': eligibilityConditions,
+      'steps': steps,
+      'iconPath': iconPath,
+    };
+  }
 }
