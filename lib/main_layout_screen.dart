@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:gov_ease/core/constants/app_colors.dart';
+import 'package:gov_ease/features/services/screens/services_catalog_screen.dart';
 
 class MainLayoutScreen extends StatefulWidget {
   const MainLayoutScreen({super.key});
@@ -14,7 +15,7 @@ class _MainLayoutScreenState extends State<MainLayoutScreen> {
   final List<Widget> _screens = const [
     Center(child: Text('شاشة حسابي', style: TextStyle(fontSize: 16))),
     Center(child: Text('شاشة حجوزاتي', style: TextStyle(fontSize: 16))),
-    Center(child: Text('شاشة الخدمات', style: TextStyle(fontSize: 16))),
+    ServicesCatalogScreen(),
     Center(child: Text('شاشة الرئيسية', style: TextStyle(fontSize: 16))),
   ];
 
