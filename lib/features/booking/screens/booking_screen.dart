@@ -1,0 +1,404 @@
+import 'package:flutter/material.dart';
+import 'package:gov_ease/core/constants/app_colors.dart';
+import '../models/booking_model.dart';
+import '../models/queue_info_model.dart';
+import '../models/time_slot_model.dart';
+import '../services/booking_service.dart';
+import '../widgets/booking_dropdown_field.dart';
+import '../widgets/booking_type_selector.dart';
+import '../widgets/date_picker_section.dart';
+import '../widgets/queue_info_card.dart';
+import '../widgets/time_slote_card.dart';
+import 'appointment_confirmation_screen.dart';
+import 'ticket_confirmation_screen.dart';
+
+class BookingScreen extends StatefulWidget {
+  const BookingScreen({super.key});
+
+  @override
+  State<BookingScreen> createState() => _BookingScreenState();
+}
+
+class _BookingScreenState extends State<BookingScreen> {
+  final BookingService _bookingService = BookingService();
+
+  List<String> _services = [];
+  List<String> _branches = [];
+  QueueInfoModel? _queueInfo;
+
+  String? _selectedService;
+  String? _selectedBranch;
+  BookingType _type = BookingType.ticket;
+  bool _accepted = false;
+  bool _isLoading = true;
+  bool _isSubmitting = false;
+
+  DateTime? _selectedDate;
+  List<TimeSlotModel> _slots = [];
+  String? _selectedSlotId;
+  bool _isLoadingSlots = false;
+
+  bool get _isTicket => _type == BookingType.ticket;
+
+  bool get _canContinue {
+    if (_isSubmitting) return false;
+    if (_isTicket) return _accepted;
+    return _selectedDate != null && _selectedSlotId != null;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _loadData();
+  }
+
+  Future<void> _loadData() async {
+    final services = await _bookingService.getServices();
+    final branches = await _bookingService.getBranches();
+    final queueInfo = await _bookingService.getQueueInfo();
+
+    if (!mounted) return;
+    setState(() {
+      _services = services;
+      _branches = branches;
+      _queueInfo = queueInfo;
+      _selectedService = services.isNotEmpty ? services.first : null;
+      _selectedBranch = branches.isNotEmpty ? branches.first : null;
+      _isLoading = false;
+    });
+  }
+
+  Future<void> _onDateSelected(DateTime date) async {
+    setState(() {
+      _selectedDate = date;
+      _selectedSlotId = null;
+      _slots = [];
+      _isLoadingSlots = true;
+    });
+
+    final slots = await _bookingService.getTimeSlots(date);
+
+    if (!mounted) return;
+    if (_selectedDate != date) return;
+    setState(() {
+      _slots = slots;
+      _isLoadingSlots = false;
+    });
+  }
+
+  Future<void> _onContinue() async {
+    final service = _selectedService;
+    final branch = _selectedBranch;
+    if (service == null || branch == null) return;
+
+    if (_isTicket) {
+      await _submitTicket(service, branch);
+    } else {
+      await _submitAppointment(service, branch);
+    }
+  }
+
+  Future<void> _submitTicket(String service, String branch) async {
+    setState(() => _isSubmitting = true);
+
+    final booking = await _bookingService.createTicket(
+      serviceName: service,
+      branchName: branch,
+    );
+
+    if (!mounted) return;
+    setState(() => _isSubmitting = false);
+
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => TicketConfirmationScreen(
+          booking: booking,
+          noticeText: _bookingService.ticketNotice,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _submitAppointment(String service, String branch) async {
+    final date = _selectedDate;
+    if (date == null) return;
+
+    final slot = _slots.firstWhere((s) => s.id == _selectedSlotId);
+
+    setState(() => _isSubmitting = true);
+
+    final booking = await _bookingService.createAppointment(
+      serviceName: service,
+      branchName: branch,
+      date: date,
+      timeSlot: slot.time,
+    );
+
+    if (!mounted) return;
+    setState(() => _isSubmitting = false);
+
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => AppointmentConfirmationScreen(
+          booking: booking,
+          noticeText: _bookingService.appointmentNotice,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        backgroundColor: AppColors.background,
+        body: SafeArea(
+          child: Column(
+            children: [
+              _buildHeader(),
+              Expanded(
+                child: _isLoading
+                    ? const Center(child: CircularProgressIndicator())
+                    : Column(
+                        children: [
+                          Expanded(child: _buildContent()),
+                          _buildBottomBar(),
+                        ],
+                      ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeader() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+      child: Row(
+        children: [
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => Navigator.of(context).maybePop(),
+            child: const Padding(
+              padding: EdgeInsets.symmetric(vertical: 6),
+              child: SizedBox(
+                width: 28,
+                height: 28,
+                child: CustomPaint(painter: _RightArrowPainter()),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          const Text(
+            'حجز خدمة',
+            style: TextStyle(
+              color: AppColors.textPrimary,
+              fontWeight: FontWeight.w500,
+              fontSize: 18,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildContent() {
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+      children: [
+        const Text(
+          'ما الذي تريد حجزه؟',
+          style: TextStyle(color: AppColors.textHint),
+        ),
+        const SizedBox(height: 12),
+        BookingDropdownField(
+          label: 'الخدمة',
+          icon: Icons.grid_view_rounded,
+          value: _selectedService!,
+          items: _services,
+          onChanged: (v) => setState(() => _selectedService = v),
+        ),
+        const SizedBox(height: 12),
+        BookingDropdownField(
+          label: 'الفرع',
+          icon: Icons.location_on_outlined,
+          value: _selectedBranch!,
+          items: _branches,
+          onChanged: (v) => setState(() => _selectedBranch = v),
+        ),
+        const SizedBox(height: 24),
+        const Text(
+          'طريقة الحجز',
+          style: TextStyle(
+            color: AppColors.textPrimary,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+        const SizedBox(height: 12),
+        BookingTypeSelector(
+          selected: _type,
+          onChanged: (t) => setState(() => _type = t),
+        ),
+        if (_isTicket && _queueInfo != null) ...[
+          const SizedBox(height: 20),
+          QueueInfoCard(
+            closingTime: _queueInfo!.closingTime,
+            peopleWaiting: _queueInfo!.peopleWaiting,
+            estimatedWaitMinutes: _queueInfo!.estimatedWaitMinutes,
+          ),
+          const SizedBox(height: 20),
+          const Text(
+            'شروط التذكرة',
+            style: TextStyle(
+              color: AppColors.textPrimary,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            '• التذكرة صالحة لليوم فقط، ولا تضمن خدمة فورية.',
+            style: TextStyle(fontSize: 13, color: AppColors.textHint),
+          ),
+        ],
+        if (!_isTicket) ...[
+          const SizedBox(height: 20),
+          DatePickerSection(
+            firstDate: _bookingService.firstBookableDate,
+            lastDate: _bookingService.lastBookableDate,
+            selectedDate: _selectedDate,
+            isDayAvailable: _bookingService.isDayAvailable,
+            onDateSelected: _onDateSelected,
+          ),
+          if (_selectedDate != null) ...[
+            const SizedBox(height: 20),
+            const Text(
+              'الأوقات المتاحة',
+              style: TextStyle(
+                color: AppColors.textPrimary,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+            const SizedBox(height: 12),
+            _buildSlots(),
+          ],
+        ],
+      ],
+    );
+  }
+
+  Widget _buildSlots() {
+    if (_isLoadingSlots) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 24),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    return GridView(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 3,
+        mainAxisSpacing: 8,
+        crossAxisSpacing: 8,
+        mainAxisExtent: 72,
+      ),
+      children: [
+        for (final slot in _slots)
+          TimeSlotCard(
+            slot: slot,
+            isSelected: _selectedSlotId == slot.id,
+            onTap: () => setState(() => _selectedSlotId = slot.id),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildBottomBar() {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+      decoration: const BoxDecoration(
+        color: AppColors.surface,
+        border: Border(top: BorderSide(color: AppColors.border)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (_isTicket)
+            InkWell(
+              onTap: () => setState(() => _accepted = !_accepted),
+              child: Row(
+                children: [
+                  Checkbox(
+                    value: _accepted,
+                    activeColor: AppColors.actionBlue,
+                    onChanged: (v) => setState(() => _accepted = v ?? false),
+                  ),
+                  const Expanded(
+                    child: Text(
+                      'قرأت الشروط وأوافق عليها، وسأتواجد قرب الفرع عند اقتراب دوري.',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          const SizedBox(height: 8),
+          SizedBox(
+            width: double.infinity,
+            height: 52,
+            child: ElevatedButton(
+              onPressed: _canContinue ? _onContinue : null,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.actionBlue,
+                foregroundColor: Colors.white,
+                disabledBackgroundColor: AppColors.actionBlue.withOpacity(0.35),
+                disabledForegroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+              child: Text(
+                _isTicket ? 'تأكيد حجز التذكرة' : 'تأكيد الموعد',
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RightArrowPainter extends CustomPainter {
+  const _RightArrowPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = AppColors.textPrimary
+      ..strokeWidth = 2.4
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    final path = Path()
+      ..moveTo(size.width * 0.38, size.height * 0.22)
+      ..lineTo(size.width * 0.64, size.height * 0.5)
+      ..lineTo(size.width * 0.38, size.height * 0.78);
+
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
