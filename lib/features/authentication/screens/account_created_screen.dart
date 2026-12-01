@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:gov_ease/core/app_routes.dart';
 import 'package:gov_ease/core/constants/app_colors.dart';
 import 'package:gov_ease/features/authentication/widgets/custom_elevated_button.dart';
 
@@ -56,7 +57,12 @@ class AccountCreatedScreen extends StatelessWidget {
 
               CustomElevatedButton(
                 text: 'الانتقال إلى الرئيسية',
-                onPressed: () {},
+                onPressed: () {
+                  Navigator.pushReplacementNamed(
+                    context,
+                    AppRoutes.servicesCatalog,
+                  );
+                },
               ),
             ],
           ),
