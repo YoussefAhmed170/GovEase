@@ -23,6 +23,16 @@ class AppColors {
   static const Color backWarning = Color(0xFFFEF3C7);
   static const Color textWarning = Color(0xFF92400E);
 
+  // confirmed (appointment)
+  static const Color backInfo = Color(0xFFE0E7FF);
+  static const Color textInfo = Color(0xFF3730A3);
+
+  // cancelled
+  static const Color backNeutral = Color(0xFFF1F5F9);
+
+  // accent (people ahead)
+  static const Color accentTeal = Color(0xFF14B8A6);
+
   static const Color error = Color(0xFFEF4444);
 
   static const Color iconBackground = Color(0xFFEEF3FB);

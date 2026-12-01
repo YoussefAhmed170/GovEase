@@ -50,7 +50,11 @@ class SettingsLinkTile extends StatelessWidget {
                 ],
               ),
             ),
-            const Icon(Icons.chevron_left, size: 22, color: AppColors.textHint),
+            const Icon(
+              Icons.chevron_right,
+              size: 22,
+              color: AppColors.textHint,
+            ),
           ],
         ),
       ),
