@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:gov_ease/core/constants/app_colors.dart';
+import 'package:gov_ease/features/branches/models/branch_model.dart';
 import 'package:gov_ease/features/services/data/sample_categories.dart';
 import 'package:gov_ease/features/services/data/sample_services.dart';
 import 'package:gov_ease/features/services/models/service_model.dart';
@@ -142,6 +143,7 @@ class _ServicesCatalogState extends State<ServicesCatalogScreen> {
                       itemCount: filterdServices.length,
                       itemBuilder: (context, index) {
                         final service = filterdServices[index];
+
                         final bool categoryChanged =
                             index == 0 ||
                             filterdServices[index].category !=
