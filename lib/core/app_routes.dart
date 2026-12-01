@@ -4,6 +4,8 @@ import 'package:gov_ease/features/authentication/screens/forgot_password_screen.
 import 'package:gov_ease/features/authentication/screens/login_screen.dart';
 import 'package:gov_ease/features/authentication/screens/register_screen.dart';
 import 'package:gov_ease/features/authentication/screens/splash_screen.dart';
+import 'package:gov_ease/features/branches/screens/branch_details_screen.dart';
+import 'package:gov_ease/features/branches/screens/branches_screen.dart';
 import 'package:gov_ease/features/services/screens/service_details_screen.dart';
 import 'package:gov_ease/features/services/screens/services_catalog_screen.dart';
 
@@ -41,5 +43,6 @@ class AppRoutes {
     forgotPassword: (context) => const ForgotPasswordScreen(),
     accountCreated: (context) => const AccountCreatedScreen(),
     servicesCatalog: (context) => const ServicesCatalogScreen(),
+    branchDiscovery: (context) => const BranchesScreen(),
   };
 }

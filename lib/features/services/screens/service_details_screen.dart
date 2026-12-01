@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:gov_ease/core/app_routes.dart';
 import 'package:gov_ease/core/constants/app_colors.dart';
 import 'package:gov_ease/features/branches/data/mock_branches.dart';
 import 'package:gov_ease/features/branches/models/branch_model.dart';
@@ -395,7 +396,9 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
               const SizedBox(width: 12),
               Expanded(
                 child: ElevatedButton(
-                  onPressed: () {},
+                  onPressed: () {
+                    Navigator.pushNamed(context, AppRoutes.branchDiscovery);
+                  },
                   style: ElevatedButton.styleFrom(),
                   child: const Text(
                     'ابحث عن فرع',
