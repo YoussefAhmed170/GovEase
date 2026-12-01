@@ -4,7 +4,6 @@ import 'package:gov_ease/core/app_theme.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
 
-
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
@@ -20,9 +19,8 @@ class MyApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       title: 'GovEase',
       theme: AppTheme.lightTheme,
-      home: ServicesCatalogScreen(),
-      //initialRoute: AppRoutes.splash,
-      //routes: AppRoutes.routes,
+      initialRoute: AppRoutes.splash,
+      routes: AppRoutes.routes,
     );
   }
 }

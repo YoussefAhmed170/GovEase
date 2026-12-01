@@ -47,7 +47,11 @@ class _LoginScreenState extends State<LoginScreen> {
     try {
       await AuthService().login(email: email, password: password);
       if (!mounted) return;
-      Navigator.pushNamedAndRemoveUntil(context, AppRoutes.home, (r) => false);
+      Navigator.pushNamedAndRemoveUntil(
+        context,
+        AppRoutes.servicesCatalog,
+        (r) => false,
+      );
     } on FirebaseAuthException catch (e) {
       if (!mounted) return;
       setState(() => errorMessage = authErrorMessage(e));
