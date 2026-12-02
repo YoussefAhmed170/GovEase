@@ -13,7 +13,12 @@ import 'appointment_confirmation_screen.dart';
 import 'ticket_confirmation_screen.dart';
 
 class BookingScreen extends StatefulWidget {
-  const BookingScreen({super.key});
+  final String? initialBranch;
+
+  const BookingScreen({
+    super.key,
+    this.initialBranch,
+  });
 
   @override
   State<BookingScreen> createState() => _BookingScreenState();
@@ -63,7 +68,9 @@ class _BookingScreenState extends State<BookingScreen> {
       _branches = branches;
       _queueInfo = queueInfo;
       _selectedService = services.isNotEmpty ? services.first : null;
-      _selectedBranch = branches.isNotEmpty ? branches.first : null;
+       _selectedBranch = branches.contains(widget.initialBranch)
+       ? widget.initialBranch
+        : (branches.isNotEmpty ? branches.first : null);
       _isLoading = false;
     });
   }
