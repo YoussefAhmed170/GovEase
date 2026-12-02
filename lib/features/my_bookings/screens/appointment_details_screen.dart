@@ -1,17 +1,67 @@
 import 'package:flutter/material.dart';
 import 'package:gov_ease/core/constants/app_colors.dart';
-import 'package:gov_ease/core/models/appointment_model.dart';
-import '../data/bookings_mock_data.dart';
+import 'package:gov_ease/features/booking/models/appointment_model.dart';
+import '../services/my_bookings_service.dart';
 import '../widgets/appointment_info_card.dart';
 import '../widgets/branch_location_card.dart';
 import '../widgets/bring_documents_card.dart';
 
-class AppointmentDetailsScreen extends StatelessWidget {
+class AppointmentDetailsScreen extends StatefulWidget {
   final AppointmentModel appointment;
 
   const AppointmentDetailsScreen({super.key, required this.appointment});
 
+  @override
+  State<AppointmentDetailsScreen> createState() =>
+      _AppointmentDetailsScreenState();
+}
+
+class _AppointmentDetailsScreenState extends State<AppointmentDetailsScreen> {
+  final MyBookingsService _service = MyBookingsService();
+
+  String? _address;
+  bool _addressFailed = false;
+  List<String> _documents = [];
+
+  AppointmentModel get appointment => widget.appointment;
+
   bool get _isUpcoming => appointment.status == 'confirmed';
+
+  String get _addressText {
+    if (_addressFailed) return 'تعذر تحميل عنوان الفرع';
+    return _address ?? '...';
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _loadAddress();
+    _loadDocuments();
+  }
+
+  Future<void> _loadAddress() async {
+    try {
+      final branch = await _service.getBranch(appointment.branchId);
+      if (!mounted) return;
+      setState(() {
+        _address = branch?.address;
+        _addressFailed = branch == null || branch.address.isEmpty;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _addressFailed = true);
+    }
+  }
+
+  Future<void> _loadDocuments() async {
+    try {
+      final documents = await _service.getRequiredDocuments(
+        appointment.serviceId,
+      );
+      if (!mounted) return;
+      setState(() => _documents = documents);
+    } catch (_) {}
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -34,13 +84,13 @@ class AppointmentDetailsScreen extends StatelessWidget {
             children: [
               AppointmentInfoCard(appointment: appointment),
               const SizedBox(height: 16),
-              const BranchLocationCard(address: BookingsMockData.branchAddress),
+              BranchLocationCard(address: _addressText),
               const SizedBox(height: 16),
               if (_isUpcoming) ...[
-                const BringDocumentsCard(
-                  documents: BookingsMockData.appointmentDocuments,
-                ),
-                const SizedBox(height: 16),
+                if (_documents.isNotEmpty) ...[
+                  BringDocumentsCard(documents: _documents),
+                  const SizedBox(height: 16),
+                ],
                 const Row(
                   children: [
                     Icon(
