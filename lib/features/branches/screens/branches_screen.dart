@@ -13,9 +13,13 @@ import 'package:gov_ease/features/branches/widgets/branch_search_field.dart';
 import 'package:gov_ease/features/branches/widgets/list_map_toggle.dart';
 import 'package:gov_ease/features/branches/widgets/region_chips.dart';
 import 'package:gov_ease/features/branches/widgets/static_map_view.dart';
+import 'package:gov_ease/features/services/data/services_repository.dart';
+import 'package:gov_ease/features/services/models/service_model.dart';
 
 class BranchesScreen extends StatefulWidget {
-  const BranchesScreen({super.key});
+  final ServiceModel? service;
+
+  const BranchesScreen({super.key, this.service});
 
   @override
   State<BranchesScreen> createState() => _BranchesScreenState();
@@ -32,7 +36,7 @@ class _BranchesScreenState extends State<BranchesScreen> {
 
   String searchText = '';
   String? selectedRegion;
-  String? selectedService;
+  ServiceModel? selectedService;
   String? selectedBranchId;
   String? errorMessage;
 
@@ -40,24 +44,16 @@ class _BranchesScreenState extends State<BranchesScreen> {
   bool isLoading = true;
   bool isServiceLoading = false;
 
-  final Map<String, String> serviceIds = {
-    'استخراج شهادة ميلاد': 'service_0',
-    'توثيق عقد زواج': 'service_1',
-    'تجديد البطاقة الشخصية': 'service_2',
-    'إصدار جواز سفر': 'service_3',
-    'تجديد رخصة القيادة': 'service_4',
-    'نقل ملكية مركبة': 'service_5',
-    'توثيق وكالة عامة': 'service_6',
-    'استخراج سند ملكية': 'service_7',
-    'شهادة براءة ذمة ضريبية': 'service_8',
-    'كشف حساب تأميني': 'service_9',
-    'طلب رخصة بناء': 'service_10',
-  };
+  Future<List<ServiceModel>>? _servicesFuture;
 
   @override
   void initState() {
     super.initState();
+    selectedService = widget.service;
     loadBranches();
+    if (selectedService != null) {
+      loadBranchesForService(selectedService!);
+    }
   }
 
   Future<void> loadBranches() async {
@@ -84,71 +80,15 @@ class _BranchesScreenState extends State<BranchesScreen> {
       });
     }
   }
-  Future<void> loadBranchesForService(String serviceName) async {
-  final serviceId = serviceIds[serviceName];
 
-  if (serviceId == null) {
-    setState(() {
-      errorMessage = 'لم يتم العثور على ID الخاص بهذه الخدمة';
-    });
-    return;
-  }
-
-  setState(() {
-    isServiceLoading = true;
-    errorMessage = null;
-  });
-
-  try {
-    debugPrint('========== SERVICE FILTER ==========');
-    debugPrint('Selected Service: $serviceName');
-    debugPrint('Service ID: $serviceId');
-
-    final branches =
-        await _branchService.getBranchesForService(serviceId);
-
-    debugPrint('Returned Branches: ${branches.length}');
-
-    for (final branch in branches) {
-      debugPrint('${branch.id} - ${branch.name}');
-    }
-
-    debugPrint('====================================');
-
-    if (!mounted) return;
-
-    setState(() {
-      serviceFilteredBranches = branches;
-      isServiceLoading = false;
-    });
-  } catch (e) {
-    if (!mounted) return;
-
-    setState(() {
-      errorMessage = e.toString();
-      isServiceLoading = false;
-    });
-  }
-}
-/*
-  Future<void> loadBranchesForService(String serviceName) async {
-    final serviceId = serviceIds[serviceName];
-
-    if (serviceId == null) {
-      setState(() {
-        errorMessage = 'لم يتم العثور على ID الخاص بهذه الخدمة';
-      });
-      return;
-    }
-
+  Future<void> loadBranchesForService(ServiceModel service) async {
     setState(() {
       isServiceLoading = true;
       errorMessage = null;
     });
 
     try {
-      final branches =
-          await _branchService.getBranchesForService(serviceId);
+      final branches = await _branchService.getBranchesForService(service.id);
 
       if (!mounted) return;
 
@@ -164,7 +104,7 @@ class _BranchesScreenState extends State<BranchesScreen> {
         isServiceLoading = false;
       });
     }
-  }*/
+  }
 
   @override
   void dispose() {
@@ -175,15 +115,6 @@ class _BranchesScreenState extends State<BranchesScreen> {
   List<String> get regions {
     return allBranches
         .map((branch) => branch.region)
-        .toSet()
-        .toList();
-  }
-
-  List<String> get allServices {
-    return allBranches
-        .expand((branch) => branch.services)
-        .map((service) => service.trim())
-        .where((service) => service.isNotEmpty)
         .toSet()
         .toList();
   }
@@ -224,14 +155,20 @@ class _BranchesScreenState extends State<BranchesScreen> {
       context,
       MaterialPageRoute(
         builder: (context) {
-          return BranchDetailsScreen(branch: branch);
+          return BranchDetailsScreen(
+            branch: branch,
+            service: selectedService,
+          );
         },
       ),
     );
   }
 
   Future<void> pickService() async {
-    final pickedService = await showModalBottomSheet<String>(
+    _servicesFuture ??= ServicesRepository().getServices();
+    final servicesFuture = _servicesFuture!;
+
+    final pickedServiceId = await showModalBottomSheet<String>(
       context: context,
       backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
@@ -269,19 +206,48 @@ class _BranchesScreenState extends State<BranchesScreen> {
                     Navigator.pop(context, '');
                   },
                 ),
-                for (final service in allServices)
-                  ListTile(
-                    title: Text(
-                      service,
-                      textAlign: TextAlign.right,
-                    ),
-                    trailing: selectedService == service
-                        ? const Icon(Icons.check)
-                        : null,
-                    onTap: () {
-                      Navigator.pop(context, service);
-                    },
-                  ),
+                FutureBuilder<List<ServiceModel>>(
+                  future: servicesFuture,
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState == ConnectionState.waiting) {
+                      return const Padding(
+                        padding: EdgeInsets.all(24),
+                        child: Center(child: CircularProgressIndicator()),
+                      );
+                    }
+
+                    if (snapshot.hasError) {
+                      _servicesFuture = null;
+                      return const Padding(
+                        padding: EdgeInsets.all(24),
+                        child: Text(
+                          'تعذر تحميل الخدمات',
+                          textAlign: TextAlign.center,
+                        ),
+                      );
+                    }
+
+                    final services = snapshot.data ?? [];
+
+                    return Column(
+                      children: [
+                        for (final service in services)
+                          ListTile(
+                            title: Text(
+                              service.name,
+                              textAlign: TextAlign.right,
+                            ),
+                            trailing: selectedService?.id == service.id
+                                ? const Icon(Icons.check)
+                                : null,
+                            onTap: () {
+                              Navigator.pop(context, service.id);
+                            },
+                          ),
+                      ],
+                    );
+                  },
+                ),
               ],
             ),
           ),
@@ -289,9 +255,9 @@ class _BranchesScreenState extends State<BranchesScreen> {
       },
     );
 
-    if (pickedService == null) return;
+    if (pickedServiceId == null || !mounted) return;
 
-    if (pickedService.isEmpty) {
+    if (pickedServiceId.isEmpty) {
       setState(() {
         selectedService = null;
         serviceFilteredBranches = null;
@@ -299,6 +265,14 @@ class _BranchesScreenState extends State<BranchesScreen> {
       });
       return;
     }
+
+    final services = await servicesFuture;
+
+    if (!mounted) return;
+
+    final pickedService = services.firstWhere(
+      (service) => service.id == pickedServiceId,
+    );
 
     setState(() {
       selectedService = pickedService;

@@ -9,15 +9,21 @@ import '../widgets/booking_type_selector.dart';
 import '../widgets/date_picker_section.dart';
 import '../widgets/queue_info_card.dart';
 import '../widgets/time_slote_card.dart';
+import 'package:gov_ease/features/branches/data/branch_service.dart';
+import 'package:gov_ease/features/branches/models/branch_model.dart';
+import 'package:gov_ease/features/services/data/services_repository.dart';
+import 'package:gov_ease/features/services/models/service_model.dart';
 import 'appointment_confirmation_screen.dart';
 import 'ticket_confirmation_screen.dart';
 
 class BookingScreen extends StatefulWidget {
-  final String? initialBranch;
+  final ServiceModel? service;
+  final Branch? branch;
 
   const BookingScreen({
     super.key,
-    this.initialBranch,
+    this.service,
+    this.branch,
   });
 
   @override
@@ -26,17 +32,20 @@ class BookingScreen extends StatefulWidget {
 
 class _BookingScreenState extends State<BookingScreen> {
   final BookingService _bookingService = BookingService();
+  final BranchService _branchService = BranchService();
 
-  List<String> _services = [];
-  List<String> _branches = [];
+  List<ServiceModel> _services = [];
+  List<Branch> _branches = [];
   QueueInfoModel? _queueInfo;
 
-  String? _selectedService;
-  String? _selectedBranch;
+  ServiceModel? _selectedService;
+  Branch? _selectedBranch;
   BookingType _type = BookingType.ticket;
   bool _accepted = false;
   bool _isLoading = true;
   bool _isSubmitting = false;
+  bool _isLoadingBranches = false;
+  String? _errorMessage;
 
   DateTime? _selectedDate;
   List<TimeSlotModel> _slots = [];
@@ -47,6 +56,7 @@ class _BookingScreenState extends State<BookingScreen> {
 
   bool get _canContinue {
     if (_isSubmitting) return false;
+    if (_selectedService == null || _selectedBranch == null) return false;
     if (_isTicket) return _accepted;
     return _selectedDate != null && _selectedSlotId != null;
   }
@@ -58,20 +68,96 @@ class _BookingScreenState extends State<BookingScreen> {
   }
 
   Future<void> _loadData() async {
-    final services = await _bookingService.getServices();
-    final branches = await _bookingService.getBranches();
-    final queueInfo = await _bookingService.getQueueInfo();
-
-    if (!mounted) return;
     setState(() {
-      _services = services;
-      _branches = branches;
-      _queueInfo = queueInfo;
-      _selectedService = services.isNotEmpty ? services.first : null;
-       _selectedBranch = branches.contains(widget.initialBranch)
-       ? widget.initialBranch
-        : (branches.isNotEmpty ? branches.first : null);
-      _isLoading = false;
+      _isLoading = true;
+      _errorMessage = null;
+    });
+
+    try {
+      final queueInfo = await _bookingService.getQueueInfo();
+      final services = await _loadServiceOptions();
+
+      if (services.isEmpty) {
+        throw 'لا توجد خدمات متاحة حالياً';
+      }
+
+      final selectedService = widget.service ?? services.first;
+      final branches = await _loadBranchOptions(selectedService);
+
+      if (!mounted) return;
+      setState(() {
+        _queueInfo = queueInfo;
+        _services = services;
+        _selectedService = selectedService;
+        _branches = branches;
+        _selectedBranch = branches.isNotEmpty ? branches.first : null;
+        _isLoading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _errorMessage = e.toString();
+        _isLoading = false;
+      });
+    }
+  }
+
+  Future<List<ServiceModel>> _loadServiceOptions() async {
+    final service = widget.service;
+    if (service != null) return [service];
+
+    final services = await ServicesRepository().getServices();
+    final branch = widget.branch;
+    if (branch == null) return services;
+
+    return services
+        .where((s) => branch.availableServiceIds.contains(s.id))
+        .toList();
+  }
+
+  Future<List<Branch>> _loadBranchOptions(ServiceModel service) async {
+    final branch = widget.branch;
+    if (branch != null) return [branch];
+
+    return _branchService.getBranchesForService(service.id);
+  }
+
+  Future<void> _onServiceChanged(String name) async {
+    final service = _services.firstWhere((s) => s.name == name);
+    if (service.id == _selectedService?.id) return;
+
+    setState(() {
+      _selectedService = service;
+      if (widget.branch == null) {
+        _branches = [];
+        _selectedBranch = null;
+        _isLoadingBranches = true;
+      }
+    });
+
+    if (widget.branch != null) return;
+
+    try {
+      final branches = await _loadBranchOptions(service);
+
+      if (!mounted || _selectedService?.id != service.id) return;
+      setState(() {
+        _branches = branches;
+        _selectedBranch = branches.isNotEmpty ? branches.first : null;
+        _isLoadingBranches = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _errorMessage = e.toString();
+        _isLoadingBranches = false;
+      });
+    }
+  }
+
+  void _onBranchChanged(String name) {
+    setState(() {
+      _selectedBranch = _branches.firstWhere((b) => b.name == name);
     });
   }
 
@@ -99,9 +185,9 @@ class _BookingScreenState extends State<BookingScreen> {
     if (service == null || branch == null) return;
 
     if (_isTicket) {
-      await _submitTicket(service, branch);
+      await _submitTicket(service.name, branch.name);
     } else {
-      await _submitAppointment(service, branch);
+      await _submitAppointment(service.name, branch.name);
     }
   }
 
@@ -167,6 +253,8 @@ class _BookingScreenState extends State<BookingScreen> {
               Expanded(
                 child: _isLoading
                     ? const Center(child: CircularProgressIndicator())
+                    : _errorMessage != null
+                    ? _buildError()
                     : Column(
                         children: [
                           Expanded(child: _buildContent()),
@@ -212,6 +300,36 @@ class _BookingScreenState extends State<BookingScreen> {
     );
   }
 
+  Widget _buildError() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.error_outline, size: 48, color: Colors.red),
+            const SizedBox(height: 12),
+            const Text(
+              'حدث خطأ أثناء تحميل البيانات',
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              _errorMessage!,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 12),
+            ),
+            const SizedBox(height: 16),
+            ElevatedButton(
+              onPressed: _loadData,
+              child: const Text('إعادة المحاولة'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildContent() {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
@@ -224,18 +342,32 @@ class _BookingScreenState extends State<BookingScreen> {
         BookingDropdownField(
           label: 'الخدمة',
           icon: Icons.grid_view_rounded,
-          value: _selectedService!,
-          items: _services,
-          onChanged: (v) => setState(() => _selectedService = v),
+          value: _selectedService!.name,
+          items: _services.map((s) => s.name).toList(),
+          onChanged: _onServiceChanged,
         ),
         const SizedBox(height: 12),
-        BookingDropdownField(
-          label: 'الفرع',
-          icon: Icons.location_on_outlined,
-          value: _selectedBranch!,
-          items: _branches,
-          onChanged: (v) => setState(() => _selectedBranch = v),
-        ),
+        if (_isLoadingBranches)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 12),
+            child: Center(child: CircularProgressIndicator()),
+          )
+        else if (_selectedBranch == null)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 12),
+            child: Text(
+              'لا توجد فروع تقدم هذه الخدمة حالياً',
+              style: TextStyle(color: AppColors.textHint),
+            ),
+          )
+        else
+          BookingDropdownField(
+            label: 'الفرع',
+            icon: Icons.location_on_outlined,
+            value: _selectedBranch!.name,
+            items: _branches.map((b) => b.name).toList(),
+            onChanged: _onBranchChanged,
+          ),
         const SizedBox(height: 24),
         const Text(
           'طريقة الحجز',

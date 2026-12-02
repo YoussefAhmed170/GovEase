@@ -31,6 +31,9 @@ class Branch {
   final double mapX;
   final double mapY;
 
+  final int lastTicketNumber;
+  final String currentlyServingTicket;
+
   const Branch({
     required this.id,
     required this.name,
@@ -50,6 +53,8 @@ class Branch {
     required this.services,
     required this.mapX,
     required this.mapY,
+    this.lastTicketNumber = 0,
+    this.currentlyServingTicket = '',
   });
 
   factory Branch.fromMap(String id, Map<String, dynamic> map) {
@@ -74,6 +79,8 @@ class Branch {
       services: List<String>.from(map['services'] ?? []),
       mapX: (map['mapX'] as num?)?.toDouble() ?? 0.0,
       mapY: (map['mapY'] as num?)?.toDouble() ?? 0.0,
+      lastTicketNumber: (map['lastTicketNumber'] as num?)?.toInt() ?? 0,
+      currentlyServingTicket: map['currentlyServingTicket'] ?? '',
     );
   }
 
@@ -96,6 +103,8 @@ class Branch {
       'services': services,
       'mapX': mapX,
       'mapY': mapY,
+      'lastTicketNumber': lastTicketNumber,
+      'currentlyServingTicket': currentlyServingTicket,
     };
   }
 

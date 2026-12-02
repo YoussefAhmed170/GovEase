@@ -7,17 +7,18 @@ import 'package:gov_ease/features/branches/data/branch_service.dart';
 import 'package:gov_ease/features/branches/widgets/static_map_view.dart';
 import '../../booking/screens/booking_screen.dart';
 
-import 'package:gov_ease/features/services/data/sample_services.dart'
-    as service_data;
+import 'package:gov_ease/features/services/data/services_repository.dart';
 import 'package:gov_ease/features/services/models/service_model.dart';
 import 'package:gov_ease/features/services/screens/service_details_screen.dart';
 
 class BranchDetailsScreen extends StatefulWidget {
   final Branch branch;
+  final ServiceModel? service;
 
   const BranchDetailsScreen({
     super.key,
     required this.branch,
+    this.service,
   });
 
   @override
@@ -28,18 +29,27 @@ class BranchDetailsScreen extends StatefulWidget {
 class _BranchDetailsScreenState extends State<BranchDetailsScreen> {
   final BranchService _branchService = BranchService();
 
-  late Future<Branch?> _branchFuture;
+  late Future<(Branch?, List<ServiceModel>)> _detailsFuture;
 
   @override
   void initState() {
     super.initState();
-    _branchFuture = _branchService.getBranch(widget.branch.id);
+    _detailsFuture = _loadDetails();
+  }
+
+  Future<(Branch?, List<ServiceModel>)> _loadDetails() async {
+    final results = await Future.wait<Object?>([
+      _branchService.getBranch(widget.branch.id),
+      ServicesRepository().getServices(),
+    ]);
+
+    return (results[0] as Branch?, results[1] as List<ServiceModel>);
   }
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<Branch?>(
-      future: _branchFuture,
+    return FutureBuilder<(Branch?, List<ServiceModel>)>(
+      future: _detailsFuture,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Scaffold(
@@ -49,7 +59,7 @@ class _BranchDetailsScreenState extends State<BranchDetailsScreen> {
           );
         }
 
-        if (snapshot.hasError || snapshot.data == null) {
+        if (snapshot.hasError || snapshot.data?.$1 == null) {
           return Scaffold(
             backgroundColor: AppColors.background,
             appBar: AppBar(
@@ -76,8 +86,7 @@ class _BranchDetailsScreenState extends State<BranchDetailsScreen> {
                     ElevatedButton(
                       onPressed: () {
                         setState(() {
-                          _branchFuture =
-                              _branchService.getBranch(widget.branch.id);
+                          _detailsFuture = _loadDetails();
                         });
                       },
                       child: const Text('إعادة المحاولة'),
@@ -89,8 +98,16 @@ class _BranchDetailsScreenState extends State<BranchDetailsScreen> {
           );
         }
 
+        final branch = snapshot.data!.$1!;
+
         return _BranchDetailsContent(
-          branch: snapshot.data!,
+          branch: branch,
+          service: widget.service,
+          branchServices: snapshot.data!.$2
+              .where(
+                (service) => branch.availableServiceIds.contains(service.id),
+              )
+              .toList(),
         );
       },
     );
@@ -99,9 +116,13 @@ class _BranchDetailsScreenState extends State<BranchDetailsScreen> {
 
 class _BranchDetailsContent extends StatelessWidget {
   final Branch branch;
+  final ServiceModel? service;
+  final List<ServiceModel> branchServices;
 
   const _BranchDetailsContent({
     required this.branch,
+    required this.service,
+    required this.branchServices,
   });
 
   void _showMessage(BuildContext context, String message) {
@@ -118,13 +139,6 @@ class _BranchDetailsContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final branchServices = service_data.services.where((service) {
-      return branch.services.any(
-        (branchService) =>
-            branchService.trim() == service.name.trim(),
-      );
-    }).toList();
-
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
@@ -294,7 +308,8 @@ class _BranchDetailsContent extends StatelessWidget {
                       Navigator.of(context).push(
                         MaterialPageRoute(
                           builder: (_) => BookingScreen(
-                            initialBranch: branch.name,
+                            service: service,
+                            branch: branch,
                           ),
                         ),
                       );
