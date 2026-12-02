@@ -1,10 +1,14 @@
+
 import 'package:flutter/material.dart';
 import 'package:gov_ease/core/constants/app_colors.dart';
 
 class BranchEmptyState extends StatelessWidget {
   final VoidCallback onReset;
 
-  const BranchEmptyState({super.key, required this.onReset});
+  const BranchEmptyState({
+    super.key,
+    required this.onReset,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -40,7 +44,10 @@ class BranchEmptyState extends StatelessWidget {
             const Text(
               'جرّب كلمة بحث أخرى أو غيّر الفلاتر.',
               textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.textHint, fontSize: 13),
+              style: TextStyle(
+                color: AppColors.textHint,
+                fontSize: 13,
+              ),
             ),
             const SizedBox(height: 20),
             ElevatedButton(
@@ -49,7 +56,10 @@ class BranchEmptyState extends StatelessWidget {
                 backgroundColor: AppColors.iconBackground,
                 foregroundColor: AppColors.primary,
                 elevation: 0,
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 14,
+                ),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
                 ),

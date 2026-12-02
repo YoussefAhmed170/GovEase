@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:gov_ease/core/constants/app_colors.dart';
 import 'package:gov_ease/features/branches/constants/branch_colors.dart';
@@ -15,9 +16,9 @@ class QueueStatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color back;
-    final Color fore;
-    final String label;
+    Color back;
+    Color fore;
+    String label;
 
     switch (status) {
       case QueueStatus.normal:
@@ -25,11 +26,13 @@ class QueueStatusBadge extends StatelessWidget {
         fore = AppColors.textSuccess;
         label = '$waitingCount في الانتظار';
         break;
+
       case QueueStatus.busy:
         back = AppColors.backWarning;
         fore = AppColors.textWarning;
         label = '$waitingCount في الانتظار';
         break;
+
       case QueueStatus.paused:
         back = BranchColors.backNeutral;
         fore = BranchColors.textNeutral;
@@ -38,7 +41,10 @@ class QueueStatusBadge extends StatelessWidget {
     }
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      padding: const EdgeInsets.symmetric(
+        horizontal: 10,
+        vertical: 4,
+      ),
       decoration: BoxDecoration(
         color: back,
         borderRadius: BorderRadius.circular(20),
@@ -49,7 +55,10 @@ class QueueStatusBadge extends StatelessWidget {
           Container(
             width: 6,
             height: 6,
-            decoration: BoxDecoration(color: fore, shape: BoxShape.circle),
+            decoration: BoxDecoration(
+              color: fore,
+              shape: BoxShape.circle,
+            ),
           ),
           const SizedBox(width: 6),
           Text(

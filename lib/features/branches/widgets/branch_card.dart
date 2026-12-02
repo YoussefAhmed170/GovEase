@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:gov_ease/core/constants/app_colors.dart';
 import 'package:gov_ease/features/branches/constants/branch_colors.dart';
@@ -8,7 +9,11 @@ class BranchCard extends StatelessWidget {
   final Branch branch;
   final VoidCallback? onTap;
 
-  const BranchCard({super.key, required this.branch, this.onTap});
+  const BranchCard({
+    super.key,
+    required this.branch,
+    this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -27,7 +32,6 @@ class BranchCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // الاسم + حالة الطابور
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -49,8 +53,6 @@ class BranchCard extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 6),
-
-              // المنطقة + المسافة
               Row(
                 children: [
                   const Icon(
@@ -68,13 +70,13 @@ class BranchCard extends StatelessWidget {
                   ),
                 ],
               ),
-
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 12),
-                child: Divider(height: 1, color: BranchColors.softBorder),
+                child: Divider(
+                  height: 1,
+                  color: BranchColors.softBorder,
+                ),
               ),
-
-              // ساعات العمل + عدد الخدمات
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -100,7 +102,10 @@ class _InfoItem extends StatelessWidget {
   final IconData icon;
   final String text;
 
-  const _InfoItem({required this.icon, required this.text});
+  const _InfoItem({
+    required this.icon,
+    required this.text,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -111,7 +116,10 @@ class _InfoItem extends StatelessWidget {
         const SizedBox(width: 6),
         Text(
           text,
-          style: const TextStyle(color: AppColors.textHint, fontSize: 12),
+          style: const TextStyle(
+            color: AppColors.textHint,
+            fontSize: 12,
+          ),
         ),
       ],
     );
