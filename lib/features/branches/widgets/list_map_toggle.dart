@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:gov_ease/core/constants/app_colors.dart';
 import 'package:gov_ease/features/branches/constants/branch_colors.dart';
@@ -6,7 +7,11 @@ class ListMapToggle extends StatelessWidget {
   final bool isMap;
   final ValueChanged<bool> onChanged;
 
-  const ListMapToggle({super.key, required this.isMap, required this.onChanged});
+  const ListMapToggle({
+    super.key,
+    required this.isMap,
+    required this.onChanged,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -55,7 +60,9 @@ class _Segment extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? AppColors.textPrimary : AppColors.textHint;
+    final color = selected
+        ? AppColors.textPrimary
+        : AppColors.textHint;
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -64,7 +71,9 @@ class _Segment extends StatelessWidget {
         duration: const Duration(milliseconds: 150),
         height: 40,
         decoration: BoxDecoration(
-          color: selected ? AppColors.surface : Colors.transparent,
+          color: selected
+              ? AppColors.surface
+              : Colors.transparent,
           borderRadius: BorderRadius.circular(12),
           boxShadow: selected
               ? const [

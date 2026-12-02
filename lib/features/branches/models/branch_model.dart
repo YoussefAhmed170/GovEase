@@ -1,7 +1,8 @@
+
 enum QueueStatus {
-  normal, // أخضر
-  busy, // أصفر
-  paused, // رمادي (الطابور متوقف)
+  normal,
+  busy,
+  paused,
 }
 
 class Branch {
@@ -11,22 +12,22 @@ class Branch {
   final double distanceKm;
   final String address;
 
-  // ساعات العمل
   final String workingDays;
   final String workingHours;
   final String closedDays;
   final String ticketCutoff;
 
-  // الحالة الحالية
   final bool isOpen;
   final bool isQueuePaused;
   final int waitingCount;
   final int estimatedWaitMinutes;
 
   final List<String> facilities;
+
+  final List<String> availableServiceIds;
+
   final List<String> services;
 
-  /// مكان الدبوس على الخريطة الثابتة (قيمة بين 0 و 1)
   final double mapX;
   final double mapY;
 
@@ -45,19 +46,72 @@ class Branch {
     required this.waitingCount,
     required this.estimatedWaitMinutes,
     required this.facilities,
+    required this.availableServiceIds,
     required this.services,
     required this.mapX,
     required this.mapY,
   });
 
-  int get servicesCount => services.length;
+  factory Branch.fromMap(String id, Map<String, dynamic> map) {
+    return Branch(
+      id: id,
+      name: map['name'] ?? '',
+      region: map['region'] ?? '',
+      distanceKm: (map['distanceKm'] as num?)?.toDouble() ?? 0.0,
+      address: map['address'] ?? '',
+      workingDays: map['workingDays'] ?? '',
+      workingHours: map['workingHours'] ?? '',
+      closedDays: map['closedDays'] ?? '',
+      ticketCutoff: map['ticketCutoff'] ?? '',
+      isOpen: map['isOpen'] ?? false,
+      isQueuePaused: map['isQueuePaused'] ?? false,
+      waitingCount: (map['waitingCount'] as num?)?.toInt() ?? 0,
+      estimatedWaitMinutes:
+          (map['estimatedWaitMinutes'] as num?)?.toInt() ?? 0,
+      facilities: List<String>.from(map['facilities'] ?? []),
+      availableServiceIds:
+          List<String>.from(map['availableServiceIds'] ?? []),
+      services: List<String>.from(map['services'] ?? []),
+      mapX: (map['mapX'] as num?)?.toDouble() ?? 0.0,
+      mapY: (map['mapY'] as num?)?.toDouble() ?? 0.0,
+    );
+  }
 
+  Map<String, dynamic> toMap() {
+    return {
+      'name': name,
+      'region': region,
+      'distanceKm': distanceKm,
+      'address': address,
+      'workingDays': workingDays,
+      'workingHours': workingHours,
+      'closedDays': closedDays,
+      'ticketCutoff': ticketCutoff,
+      'isOpen': isOpen,
+      'isQueuePaused': isQueuePaused,
+      'waitingCount': waitingCount,
+      'estimatedWaitMinutes': estimatedWaitMinutes,
+      'facilities': facilities,
+      'availableServiceIds': availableServiceIds,
+      'services': services,
+      'mapX': mapX,
+      'mapY': mapY,
+    };
+  }
+
+  int get servicesCount => availableServiceIds.length;
 
   static const int busyThreshold = 20;
 
   QueueStatus get queueStatus {
-    if (isQueuePaused) return QueueStatus.paused;
-    if (waitingCount >= busyThreshold) return QueueStatus.busy;
+    if (isQueuePaused) {
+      return QueueStatus.paused;
+    }
+
+    if (waitingCount >= busyThreshold) {
+      return QueueStatus.busy;
+    }
+
     return QueueStatus.normal;
   }
 }

@@ -1,8 +1,9 @@
+
 import 'package:gov_ease/features/branches/models/branch_model.dart';
 
 const List<Branch> mockBranches = [
   Branch(
-    id: 'b1',
+    id: 'branch_1',
     name: 'مركز خدمات وسط المدينة',
     region: 'وسط المدينة',
     distanceKm: 1.2,
@@ -16,6 +17,14 @@ const List<Branch> mockBranches = [
     waitingCount: 14,
     estimatedWaitMinutes: 25,
     facilities: ['مواقف سيارات', 'مدخل لذوي الإعاقة', 'صالة انتظار مكيّفة'],
+    availableServiceIds: [
+      'service_0',
+      'service_1',
+      'service_2',
+      'service_3',
+      'service_4',
+      'service_5',
+    ],
     services: [
       'تجديد البطاقة الشخصية',
       'إصدار جواز سفر',
@@ -28,7 +37,7 @@ const List<Branch> mockBranches = [
     mapY: 0.38,
   ),
   Branch(
-    id: 'b2',
+    id: 'branch_2',
     name: 'فرع حي النخيل',
     region: 'حي النخيل',
     distanceKm: 2.8,
@@ -42,6 +51,13 @@ const List<Branch> mockBranches = [
     waitingCount: 6,
     estimatedWaitMinutes: 12,
     facilities: ['مواقف سيارات', 'صالة انتظار مكيّفة'],
+    availableServiceIds: [
+      'service_0',
+      'service_1',
+      'service_2',
+      'service_3',
+      'service_5',
+    ],
     services: [
       'تجديد البطاقة الشخصية',
       'إصدار جواز سفر',
@@ -53,7 +69,7 @@ const List<Branch> mockBranches = [
     mapY: 0.22,
   ),
   Branch(
-    id: 'b3',
+    id: 'branch_3',
     name: 'فرع حي الروضة',
     region: 'حي الروضة',
     distanceKm: 4.1,
@@ -67,6 +83,13 @@ const List<Branch> mockBranches = [
     waitingCount: 22,
     estimatedWaitMinutes: 45,
     facilities: ['مدخل لذوي الإعاقة', 'صالة انتظار مكيّفة'],
+    availableServiceIds: [
+      'service_0',
+      'service_2',
+      'service_3',
+      'service_4',
+      'service_6',
+    ],
     services: [
       'تجديد البطاقة الشخصية',
       'استخراج شهادة ميلاد',
@@ -78,7 +101,7 @@ const List<Branch> mockBranches = [
     mapY: 0.23,
   ),
   Branch(
-    id: 'b4',
+    id: 'branch_4',
     name: 'فرع حي السلام',
     region: 'حي السلام',
     distanceKm: 5.6,
@@ -92,6 +115,12 @@ const List<Branch> mockBranches = [
     waitingCount: 0,
     estimatedWaitMinutes: 0,
     facilities: ['مواقف سيارات'],
+    availableServiceIds: [
+      'service_0',
+      'service_2',
+      'service_3',
+      'service_7',
+    ],
     services: [
       'تجديد البطاقة الشخصية',
       'استخراج شهادة ميلاد',
@@ -102,7 +131,7 @@ const List<Branch> mockBranches = [
     mapY: 0.69,
   ),
   Branch(
-    id: 'b5',
+    id: 'branch_5',
     name: 'مركز المرور — المنطقة الصناعية',
     region: 'المنطقة الصناعية',
     distanceKm: 7.3,
@@ -116,6 +145,10 @@ const List<Branch> mockBranches = [
     waitingCount: 9,
     estimatedWaitMinutes: 15,
     facilities: ['مواقف سيارات', 'مدخل لذوي الإعاقة'],
+    availableServiceIds: [
+      'service_8',
+      'service_9',
+    ],
     services: [
       'تجديد رخصة القيادة',
       'نقل ملكية مركبة',

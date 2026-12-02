@@ -1,142 +1,325 @@
+
 import 'package:flutter/material.dart';
 import 'package:gov_ease/core/constants/app_colors.dart';
 import 'package:gov_ease/features/branches/constants/branch_colors.dart';
 import 'package:gov_ease/features/branches/models/branch_model.dart';
+import 'package:gov_ease/features/branches/data/branch_service.dart';
 import 'package:gov_ease/features/branches/widgets/static_map_view.dart';
+import '../../booking/screens/booking_screen.dart';
 
-class BranchDetailsScreen extends StatelessWidget {
+import 'package:gov_ease/features/services/data/sample_services.dart'
+    as service_data;
+import 'package:gov_ease/features/services/models/service_model.dart';
+import 'package:gov_ease/features/services/screens/service_details_screen.dart';
+
+class BranchDetailsScreen extends StatefulWidget {
   final Branch branch;
 
-  const BranchDetailsScreen({super.key, required this.branch});
+  const BranchDetailsScreen({
+    super.key,
+    required this.branch,
+  });
+
+  @override
+  State<BranchDetailsScreen> createState() =>
+      _BranchDetailsScreenState();
+}
+
+class _BranchDetailsScreenState extends State<BranchDetailsScreen> {
+  final BranchService _branchService = BranchService();
+
+  late Future<Branch?> _branchFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _branchFuture = _branchService.getBranch(widget.branch.id);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<Branch?>(
+      future: _branchFuture,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Scaffold(
+            body: Center(
+              child: CircularProgressIndicator(),
+            ),
+          );
+        }
+
+        if (snapshot.hasError || snapshot.data == null) {
+          return Scaffold(
+            backgroundColor: AppColors.background,
+            appBar: AppBar(
+              title: const Text('تفاصيل الفرع'),
+              backgroundColor: AppColors.background,
+            ),
+            body: Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.error_outline,
+                      size: 48,
+                      color: Colors.red,
+                    ),
+                    const SizedBox(height: 12),
+                    const Text(
+                      'تعذر تحميل بيانات الفرع',
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 16),
+                    ElevatedButton(
+                      onPressed: () {
+                        setState(() {
+                          _branchFuture =
+                              _branchService.getBranch(widget.branch.id);
+                        });
+                      },
+                      child: const Text('إعادة المحاولة'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        }
+
+        return _BranchDetailsContent(
+          branch: snapshot.data!,
+        );
+      },
+    );
+  }
+}
+
+class _BranchDetailsContent extends StatelessWidget {
+  final Branch branch;
+
+  const _BranchDetailsContent({
+    required this.branch,
+  });
 
   void _showMessage(BuildContext context, String message) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
+      SnackBar(
+        content: Text(
+          message,
+          textAlign: TextAlign.right,
+        ),
+        behavior: SnackBarBehavior.floating,
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
+    final branchServices = service_data.services.where((service) {
+      return branch.services.any(
+        (branchService) =>
+            branchService.trim() == service.name.trim(),
+      );
+    }).toList();
+
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
         backgroundColor: AppColors.background,
-        foregroundColor: AppColors.textPrimary,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        centerTitle: false,
-        title: const Text(
-          'تفاصيل الفرع',
-          style: TextStyle(
-            color: AppColors.textPrimary,
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-        children: [
-          StaticMapView(
-            branches: [branch],
-            selectedId: branch.id,
-            height: 170,
-            isPreview: true,
-          ),
-          const SizedBox(height: 16),
-          Text(
-            branch.name,
-            style: const TextStyle(
+        appBar: AppBar(
+          backgroundColor: AppColors.background,
+          foregroundColor: AppColors.textPrimary,
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          title: const Text(
+            'تفاصيل الفرع',
+            textAlign: TextAlign.right,
+            style: TextStyle(
               color: AppColors.textPrimary,
-              fontSize: 22,
+              fontSize: 18,
               fontWeight: FontWeight.w700,
             ),
           ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              const Icon(
-                Icons.location_on_outlined,
-                size: 16,
-                color: AppColors.textHint,
-              ),
-              const SizedBox(width: 4),
-              Expanded(
-                child: Text(
-                  '${branch.address} · ${branch.distanceKm.toStringAsFixed(1)} كم منك',
-                  style: const TextStyle(color: AppColors.textHint, fontSize: 13),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          _OpenStatus(isOpen: branch.isOpen),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: _ActionButton(
-                  icon: Icons.near_me_outlined,
-                  label: 'الاتجاهات',
-                  onTap: () => _showMessage(context, 'الاتجاهات: ميزة توضيحية'),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _ActionButton(
-                  icon: Icons.phone_outlined,
-                  label: 'اتصال',
-                  onTap: () => _showMessage(context, 'الاتصال: ميزة توضيحية'),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          _QueueCard(branch: branch),
-          const SizedBox(height: 20),
-          const _SectionTitle(title: 'ساعات العمل', icon: Icons.access_time),
-          const SizedBox(height: 10),
-          _HoursCard(branch: branch),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final f in branch.facilities) _FacilityChip(label: f),
-            ],
-          ),
-          const SizedBox(height: 20),
-          _SectionTitle(title: 'الخدمات المتاحة (${branch.servicesCount})'),
-          const SizedBox(height: 10),
-          _ServicesCard(services: branch.services),
-        ],
-      ),
-      bottomNavigationBar: SafeArea(
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-          decoration: const BoxDecoration(
-            color: AppColors.surface,
-            border: Border(top: BorderSide(color: BranchColors.softBorder)),
-          ),
-          child: ElevatedButton(
-            // TODO: شاشة الحجز 
-            onPressed: branch.isQueuePaused
-                ? null
-                : () => _showMessage(context, 'سيتم الانتقال إلى شاشة الحجز'),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.actionBlue,
-              foregroundColor: Colors.white,
-              disabledBackgroundColor: BranchColors.backNeutral,
-              disabledForegroundColor: BranchColors.textNeutral,
-              elevation: 0,
-              minimumSize: const Size.fromHeight(52),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
+        ),
+        body: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          children: [
+            StaticMapView(
+              branches: [branch],
+              selectedId: branch.id,
+              height: 170,
+              isPreview: true,
+            ),
+
+            const SizedBox(height: 16),
+
+            Text(
+              branch.name,
+              textAlign: TextAlign.right,
+              style: const TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 22,
+                fontWeight: FontWeight.w700,
               ),
             ),
-            child: Text(
-              branch.isQueuePaused ? 'الطابور متوقف حالياً' : 'احجز في هذا الفرع',
-              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+
+            const SizedBox(height: 8),
+
+            Row(
+              children: [
+                const Icon(
+                  Icons.location_on_outlined,
+                  size: 16,
+                  color: AppColors.textHint,
+                ),
+                const SizedBox(width: 4),
+                Expanded(
+                  child: Text(
+                    '${branch.address} · '
+                    '${branch.distanceKm.toStringAsFixed(1)} كم منك',
+                    textAlign: TextAlign.right,
+                    style: const TextStyle(
+                      color: AppColors.textHint,
+                      fontSize: 13,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 8),
+
+            _OpenStatus(isOpen: branch.isOpen),
+
+            const SizedBox(height: 16),
+
+            Row(
+              children: [
+                Expanded(
+                  child: _ActionButton(
+                    icon: Icons.near_me_outlined,
+                    label: 'الاتجاهات',
+                    onTap: () {
+                      _showMessage(
+                        context,
+                        'الاتجاهات: ميزة توضيحية',
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _ActionButton(
+                    icon: Icons.phone_outlined,
+                    label: 'اتصال',
+                    onTap: () {
+                      _showMessage(
+                        context,
+                        'الاتصال: ميزة توضيحية',
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 16),
+
+            _QueueCard(branch: branch),
+
+            const SizedBox(height: 20),
+
+            const _SectionTitle(
+              title: 'ساعات العمل',
+              icon: Icons.access_time,
+            ),
+
+            const SizedBox(height: 10),
+
+            _HoursCard(branch: branch),
+
+            const SizedBox(height: 12),
+
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final facility in branch.facilities)
+                  _FacilityChip(label: facility),
+              ],
+            ),
+
+            const SizedBox(height: 20),
+
+            _SectionTitle(
+              title: 'الخدمات المتاحة (${branchServices.length})',
+            ),
+
+            const SizedBox(height: 10),
+
+            _ServicesCard(
+              services: branchServices,
+              onServiceTap: (service) {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => ServiceDetailsScreen(
+                      service: service,
+                    ),
+                  ),
+                );
+              },
+            ),
+          ],
+        ),
+
+        bottomNavigationBar: SafeArea(
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+            decoration: const BoxDecoration(
+              color: AppColors.surface,
+              border: Border(
+                top: BorderSide(
+                  color: BranchColors.softBorder,
+                ),
+              ),
+            ),
+            child: ElevatedButton(
+              onPressed: branch.isQueuePaused
+                  ? null
+                  : () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => BookingScreen(
+                            initialBranch: branch.name,
+                          ),
+                        ),
+                      );
+                    },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.actionBlue,
+                foregroundColor: Colors.white,
+                disabledBackgroundColor: BranchColors.backNeutral,
+                disabledForegroundColor: BranchColors.textNeutral,
+                elevation: 0,
+                minimumSize: const Size.fromHeight(52),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+              ),
+              child: Text(
+                branch.isQueuePaused
+                    ? 'الطابور متوقف حالياً'
+                    : 'احجز في هذا الفرع',
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
             ),
           ),
         ),
@@ -145,12 +328,11 @@ class BranchDetailsScreen extends StatelessWidget {
   }
 }
 
-// Helpers
-
 IconData _facilityIcon(String name) {
   if (name.contains('مواقف')) return Icons.local_parking;
   if (name.contains('إعاقة')) return Icons.accessible;
   if (name.contains('مكي')) return Icons.ac_unit;
+
   return Icons.check_circle_outline;
 }
 
@@ -165,35 +347,47 @@ IconData _serviceIcon(String name) {
   if (name.contains('مركبة')) return Icons.vpn_key_outlined;
   if (name.contains('سند')) return Icons.home_outlined;
   if (name.contains('تأميني')) return Icons.verified_user_outlined;
+
   return Icons.description_outlined;
 }
 
-BoxDecoration _cardDecoration() => BoxDecoration(
-  color: AppColors.surface,
-  borderRadius: BorderRadius.circular(20),
-  border: Border.all(color: BranchColors.softBorder),
-);
-
-// Widgets
+BoxDecoration _cardDecoration() {
+  return BoxDecoration(
+    color: AppColors.surface,
+    borderRadius: BorderRadius.circular(20),
+    border: Border.all(
+      color: BranchColors.softBorder,
+    ),
+  );
+}
 
 class _OpenStatus extends StatelessWidget {
   final bool isOpen;
 
-  const _OpenStatus({required this.isOpen});
+  const _OpenStatus({
+    required this.isOpen,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final color = isOpen ? AppColors.textSuccess : AppColors.error;
+    final color = isOpen
+        ? AppColors.textSuccess
+        : AppColors.error;
+
     return Row(
       children: [
         Container(
           width: 8,
           height: 8,
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          decoration: BoxDecoration(
+            color: color,
+            shape: BoxShape.circle,
+          ),
         ),
         const SizedBox(width: 6),
         Text(
           isOpen ? 'مفتوح الآن' : 'مغلق الآن',
+          textAlign: TextAlign.right,
           style: TextStyle(
             color: color,
             fontSize: 13,
@@ -221,13 +415,23 @@ class _ActionButton extends StatelessWidget {
     return OutlinedButton.icon(
       onPressed: onTap,
       icon: Icon(icon, size: 18),
-      label: Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
+      label: Text(
+        label,
+        textAlign: TextAlign.center,
+        style: const TextStyle(
+          fontWeight: FontWeight.w600,
+        ),
+      ),
       style: OutlinedButton.styleFrom(
         backgroundColor: AppColors.surface,
         foregroundColor: AppColors.primary,
-        side: const BorderSide(color: BranchColors.softBorder),
+        side: const BorderSide(
+          color: BranchColors.softBorder,
+        ),
         minimumSize: const Size.fromHeight(48),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+        ),
       ),
     );
   }
@@ -237,22 +441,32 @@ class _SectionTitle extends StatelessWidget {
   final String title;
   final IconData? icon;
 
-  const _SectionTitle({required this.title, this.icon});
+  const _SectionTitle({
+    required this.title,
+    this.icon,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Row(
       children: [
         if (icon != null) ...[
-          Icon(icon, size: 18, color: AppColors.primary),
+          Icon(
+            icon!,
+            size: 18,
+            color: AppColors.primary,
+          ),
           const SizedBox(width: 6),
         ],
-        Text(
-          title,
-          style: const TextStyle(
-            color: AppColors.textPrimary,
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
+        Expanded(
+          child: Text(
+            title,
+            textAlign: TextAlign.right,
+            style: const TextStyle(
+              color: AppColors.textPrimary,
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ),
       ],
@@ -263,7 +477,9 @@ class _SectionTitle extends StatelessWidget {
 class _QueueCard extends StatelessWidget {
   final Branch branch;
 
-  const _QueueCard({required this.branch});
+  const _QueueCard({
+    required this.branch,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -276,6 +492,7 @@ class _QueueCard extends StatelessWidget {
             padding: EdgeInsets.all(16),
             child: Text(
               'حالة طابور اليوم',
+              textAlign: TextAlign.right,
               style: TextStyle(
                 color: AppColors.textPrimary,
                 fontSize: 14,
@@ -283,7 +500,12 @@ class _QueueCard extends StatelessWidget {
               ),
             ),
           ),
-          const Divider(height: 1, color: BranchColors.softBorder),
+
+          const Divider(
+            height: 1,
+            color: BranchColors.softBorder,
+          ),
+
           if (branch.isQueuePaused)
             const Padding(
               padding: EdgeInsets.all(16),
@@ -297,6 +519,7 @@ class _QueueCard extends StatelessWidget {
                   Expanded(
                     child: Text(
                       'الطابور متوقف حالياً في هذا الفرع',
+                      textAlign: TextAlign.right,
                       style: TextStyle(
                         color: BranchColors.textNeutral,
                         fontSize: 13,
@@ -318,7 +541,12 @@ class _QueueCard extends StatelessWidget {
                       unit: 'شخص',
                     ),
                   ),
-                  const VerticalDivider(width: 1, color: BranchColors.softBorder),
+
+                  const VerticalDivider(
+                    width: 1,
+                    color: BranchColors.softBorder,
+                  ),
+
                   Expanded(
                     child: _QueueCell(
                       label: 'متوسط الانتظار (تقديري)',
@@ -329,12 +557,21 @@ class _QueueCard extends StatelessWidget {
                 ],
               ),
             ),
-          const Divider(height: 1, color: BranchColors.softBorder),
+
+          const Divider(
+            height: 1,
+            color: BranchColors.softBorder,
+          ),
+
           Padding(
             padding: const EdgeInsets.all(14),
             child: Text(
               'استقبال تذاكر الطابور حتى ${branch.ticketCutoff}',
-              style: const TextStyle(color: AppColors.textHint, fontSize: 12),
+              textAlign: TextAlign.right,
+              style: const TextStyle(
+                color: AppColors.textHint,
+                fontSize: 12,
+              ),
             ),
           ),
         ],
@@ -363,9 +600,14 @@ class _QueueCell extends StatelessWidget {
         children: [
           Text(
             label,
-            style: const TextStyle(color: AppColors.textHint, fontSize: 12),
+            textAlign: TextAlign.right,
+            style: const TextStyle(
+              color: AppColors.textHint,
+              fontSize: 12,
+            ),
           ),
           const SizedBox(height: 6),
+
           Row(
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
@@ -381,7 +623,10 @@ class _QueueCell extends StatelessWidget {
               const SizedBox(width: 6),
               Text(
                 unit,
-                style: const TextStyle(color: AppColors.textHint, fontSize: 13),
+                style: const TextStyle(
+                  color: AppColors.textHint,
+                  fontSize: 13,
+                ),
               ),
             ],
           ),
@@ -394,7 +639,9 @@ class _QueueCell extends StatelessWidget {
 class _HoursCard extends StatelessWidget {
   final Branch branch;
 
-  const _HoursCard({required this.branch});
+  const _HoursCard({
+    required this.branch,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -402,9 +649,21 @@ class _HoursCard extends StatelessWidget {
       decoration: _cardDecoration(),
       child: Column(
         children: [
-          _HoursRow(label: branch.workingDays, value: branch.workingHours),
-          const Divider(height: 1, color: BranchColors.softBorder),
-          _HoursRow(label: branch.closedDays, value: 'مغلق', muted: true),
+          _HoursRow(
+            label: branch.workingDays,
+            value: branch.workingHours,
+          ),
+
+          const Divider(
+            height: 1,
+            color: BranchColors.softBorder,
+          ),
+
+          _HoursRow(
+            label: branch.closedDays,
+            value: 'مغلق',
+            muted: true,
+          ),
         ],
       ),
     );
@@ -425,18 +684,30 @@ class _HoursRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      padding: const EdgeInsets.symmetric(
+        horizontal: 16,
+        vertical: 14,
+      ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(
-            label,
-            style: const TextStyle(color: AppColors.textHint, fontSize: 13),
+          Expanded(
+            child: Text(
+              label,
+              textAlign: TextAlign.right,
+              style: const TextStyle(
+                color: AppColors.textHint,
+                fontSize: 13,
+              ),
+            ),
           ),
           Text(
             value,
+            textAlign: TextAlign.right,
             style: TextStyle(
-              color: muted ? AppColors.textHint : AppColors.textPrimary,
+              color: muted
+                  ? AppColors.textHint
+                  : AppColors.textPrimary,
               fontSize: 13,
               fontWeight: FontWeight.w600,
             ),
@@ -450,12 +721,17 @@ class _HoursRow extends StatelessWidget {
 class _FacilityChip extends StatelessWidget {
   final String label;
 
-  const _FacilityChip({required this.label});
+  const _FacilityChip({
+    required this.label,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      padding: const EdgeInsets.symmetric(
+        horizontal: 12,
+        vertical: 8,
+      ),
       decoration: BoxDecoration(
         color: AppColors.iconBackground,
         borderRadius: BorderRadius.circular(20),
@@ -463,10 +739,15 @@ class _FacilityChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(_facilityIcon(label), size: 16, color: AppColors.primary),
+          Icon(
+            _facilityIcon(label),
+            size: 16,
+            color: AppColors.primary,
+          ),
           const SizedBox(width: 6),
           Text(
             label,
+            textAlign: TextAlign.right,
             style: const TextStyle(
               color: AppColors.textPrimary,
               fontSize: 12,
@@ -480,53 +761,123 @@ class _FacilityChip extends StatelessWidget {
 }
 
 class _ServicesCard extends StatelessWidget {
-  final List<String> services;
+  final List<ServiceModel> services;
+  final Function(ServiceModel) onServiceTap;
 
-  const _ServicesCard({required this.services});
+  const _ServicesCard({
+    required this.services,
+    required this.onServiceTap,
+  });
 
   @override
   Widget build(BuildContext context) {
+    if (services.isEmpty) {
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(20),
+        decoration: _cardDecoration(),
+        child: const Column(
+          children: [
+            Icon(
+              Icons.info_outline,
+              size: 30,
+              color: AppColors.textHint,
+            ),
+            SizedBox(height: 8),
+            Text(
+              'لا توجد خدمات متاحة في هذا الفرع حالياً',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: AppColors.textHint,
+                fontSize: 13,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
     return Container(
       decoration: _cardDecoration(),
       child: Column(
         children: [
           for (int i = 0; i < services.length; i++) ...[
-            if (i > 0) const Divider(height: 1, color: BranchColors.softBorder),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              child: Row(
-                children: [
-                  Container(
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(
-                      color: AppColors.iconBackground,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Icon(
-                      _serviceIcon(services[i]),
-                      size: 18,
-                      color: AppColors.primary,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      services[i],
-                      style: const TextStyle(
-                        color: AppColors.textPrimary,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
+            if (i > 0)
+              const Divider(
+                height: 1,
+                color: BranchColors.softBorder,
+              ),
+
+            InkWell(
+              onTap: () => onServiceTap(services[i]),
+              borderRadius: BorderRadius.circular(12),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 52,
+                      height: 52,
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                        color: AppColors.iconBackground,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Image.asset(
+                        services[i].iconPath,
+                        width: 44,
+                        height: 44,
+                        fit: BoxFit.contain,
+                        filterQuality: FilterQuality.high,
+                        isAntiAlias: true,
+                        errorBuilder: (context, error, stackTrace) {
+                          return Icon(
+                            _serviceIcon(services[i].name),
+                            size: 28,
+                            color: AppColors.primary,
+                          );
+                        },
                       ),
                     ),
-                  ),
 
-                  const Icon(
-                    Icons.chevron_right,
-                    size: 20,
-                    color: AppColors.textHint,
-                  ),
-                ],
+                    const SizedBox(width: 12),
+
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            services[i].name,
+                            textAlign: TextAlign.right,
+                            style: const TextStyle(
+                              color: AppColors.textPrimary,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'الرسوم: ${services[i].fee} جنيه',
+                            textAlign: TextAlign.right,
+                            style: const TextStyle(
+                              color: AppColors.textHint,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    const Icon(
+                      Icons.chevron_right,
+                      size: 20,
+                      color: AppColors.textHint,
+                    ),
+                  ],
+                ),
               ),
             ),
           ],

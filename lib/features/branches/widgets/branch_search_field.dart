@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:gov_ease/core/constants/app_colors.dart';
 import 'package:gov_ease/features/branches/constants/branch_colors.dart';
@@ -12,25 +13,39 @@ class BranchSearchField extends StatelessWidget {
     required this.onChanged,
   });
 
-  OutlineInputBorder _border(Color color) => OutlineInputBorder(
-    borderRadius: BorderRadius.circular(16),
-    borderSide: BorderSide(color: color),
-  );
+  OutlineInputBorder _border(Color color) {
+    return OutlineInputBorder(
+      borderRadius: BorderRadius.circular(16),
+      borderSide: BorderSide(color: color),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     return TextField(
       controller: controller,
       onChanged: onChanged,
-      style: const TextStyle(color: AppColors.textPrimary, fontSize: 14),
+      style: const TextStyle(
+        color: AppColors.textPrimary,
+        fontSize: 14,
+      ),
       decoration: InputDecoration(
         hintText: 'ابحث باسم الفرع أو المنطقة',
-        hintStyle: const TextStyle(color: AppColors.textHint, fontSize: 14),
-        prefixIcon: const Icon(Icons.search, color: AppColors.textHint),
+        hintStyle: const TextStyle(
+          color: AppColors.textHint,
+          fontSize: 14,
+        ),
+        prefixIcon: const Icon(
+          Icons.search,
+          color: AppColors.textHint,
+        ),
         suffixIcon: controller.text.isEmpty
             ? null
             : IconButton(
-                icon: const Icon(Icons.close, color: AppColors.textHint),
+                icon: const Icon(
+                  Icons.close,
+                  color: AppColors.textHint,
+                ),
                 onPressed: () {
                   controller.clear();
                   onChanged('');
