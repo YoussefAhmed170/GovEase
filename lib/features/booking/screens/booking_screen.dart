@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:gov_ease/core/constants/app_colors.dart';
 import '../models/booking_model.dart';
 import '../models/time_slot_model.dart';
+import '../services/appointments_service.dart';
 import '../services/booking_service.dart';
 import '../services/tickets_service.dart';
 import '../widgets/booking_dropdown_field.dart';
@@ -226,7 +227,7 @@ class _BookingScreenState extends State<BookingScreen> {
     if (_isTicket) {
       await _submitTicket(service, branch);
     } else {
-      await _submitAppointment(service.name, branch.name);
+      await _submitAppointment(service, branch);
     }
   }
 
@@ -264,7 +265,7 @@ class _BookingScreenState extends State<BookingScreen> {
     }
   }
 
-  Future<void> _submitAppointment(String service, String branch) async {
+  Future<void> _submitAppointment(ServiceModel service, Branch branch) async {
     final date = _selectedDate;
     if (date == null) return;
 
@@ -272,24 +273,37 @@ class _BookingScreenState extends State<BookingScreen> {
 
     setState(() => _isSubmitting = true);
 
-    final booking = await _bookingService.createAppointment(
-      serviceName: service,
-      branchName: branch,
-      date: date,
-      timeSlot: slot.time,
-    );
+    try {
+      final appointment = await AppointmentsService().createAppointment(
+        service: service,
+        branch: branch,
+        date: date,
+        timeSlot: slot.time,
+      );
 
-    if (!mounted) return;
-    setState(() => _isSubmitting = false);
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
 
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => AppointmentConfirmationScreen(
-          booking: booking,
-          noticeText: _bookingService.appointmentNotice,
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => AppointmentConfirmationScreen(
+            appointment: appointment,
+            noticeText: _bookingService.appointmentNotice,
+          ),
         ),
-      ),
-    );
+      );
+    } on AppointmentBookingException catch (e) {
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
+      _showMessage(e.message);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
+      _showMessage(
+        'تعذر حجز الموعد، حاول مرة أخرى',
+        action: SnackBarAction(label: 'إعادة المحاولة', onPressed: _onContinue),
+      );
+    }
   }
 
   @override
