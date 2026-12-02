@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:gov_ease/core/constants/app_colors.dart';
+import 'package:gov_ease/main_layout_screen.dart';
 import '../models/appointment_model.dart';
 
 class AppointmentConfirmationScreen extends StatelessWidget {
@@ -42,8 +43,11 @@ class AppointmentConfirmationScreen extends StatelessWidget {
     return '${_weekdayNames[d.weekday - 1]}، ${d.day} ${_monthNames[d.month - 1]}';
   }
 
-  void _backToStart(BuildContext context) {
-    Navigator.of(context).popUntil((route) => route.isFirst);
+  void _openMainTab(BuildContext context, int index) {
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => MainLayoutScreen(initialIndex: index)),
+      (route) => false,
+    );
   }
 
   @override
@@ -61,7 +65,7 @@ class AppointmentConfirmationScreen extends StatelessWidget {
                 Align(
                   alignment: AlignmentDirectional.centerStart,
                   child: IconButton(
-                    onPressed: () => _backToStart(context),
+                    onPressed: () => _openMainTab(context, 3),
                     icon: const Icon(Icons.close),
                     color: AppColors.textPrimary,
                   ),
@@ -155,7 +159,7 @@ class AppointmentConfirmationScreen extends StatelessWidget {
                 SizedBox(
                   height: 52,
                   child: ElevatedButton(
-                    onPressed: () => _backToStart(context),
+                    onPressed: () => _openMainTab(context, 1),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.actionBlue,
                       foregroundColor: Colors.white,
@@ -174,7 +178,7 @@ class AppointmentConfirmationScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 TextButton(
-                  onPressed: () => _backToStart(context),
+                  onPressed: () => _openMainTab(context, 3),
                   child: const Text(
                     'العودة للرئيسية',
                     style: TextStyle(color: AppColors.actionBlue),

@@ -5,20 +5,22 @@ import 'package:gov_ease/features/notifications_and_profile/profile/screens/prof
 import 'package:gov_ease/features/services/screens/services_catalog_screen.dart';
 
 class MainLayoutScreen extends StatefulWidget {
-  const MainLayoutScreen({super.key});
+  final int initialIndex;
+
+  const MainLayoutScreen({super.key, this.initialIndex = 0});
 
   @override
   State<MainLayoutScreen> createState() => _MainLayoutScreenState();
 }
 
 class _MainLayoutScreenState extends State<MainLayoutScreen> {
-  int _currentIndex = 0;
+  late int _currentIndex = widget.initialIndex;
 
-  final List<Widget> _screens = const [
-    ProfileScreen(),
-    MyBookingsScreen(),
-    ServicesCatalogScreen(),
-    Center(child: Text('شاشة الرئيسية', style: TextStyle(fontSize: 16))),
+  late final List<Widget> _screens = [
+    const ProfileScreen(),
+    MyBookingsScreen(onNewBooking: () => setState(() => _currentIndex = 2)),
+    const ServicesCatalogScreen(),
+    const Center(child: Text('شاشة الرئيسية', style: TextStyle(fontSize: 16))),
   ];
 
   @override

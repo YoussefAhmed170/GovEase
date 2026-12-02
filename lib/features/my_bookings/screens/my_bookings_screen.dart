@@ -10,7 +10,9 @@ import 'appointment_details_screen.dart';
 import 'ticket_tracking_screen.dart';
 
 class MyBookingsScreen extends StatefulWidget {
-  const MyBookingsScreen({super.key});
+  final VoidCallback? onNewBooking;
+
+  const MyBookingsScreen({super.key, this.onNewBooking});
 
   @override
   State<MyBookingsScreen> createState() => _MyBookingsScreenState();
@@ -210,7 +212,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                   ),
                   const Spacer(),
                   GestureDetector(
-                    onTap: () {},
+                    onTap: widget.onNewBooking,
                     child: Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 14,
