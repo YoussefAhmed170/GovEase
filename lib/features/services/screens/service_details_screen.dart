@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:gov_ease/core/app_routes.dart';
 import 'package:gov_ease/core/constants/app_colors.dart';
-import 'package:gov_ease/features/branches/data/mock_branches.dart';
+import 'package:gov_ease/features/booking/screens/booking_screen.dart';
+import 'package:gov_ease/features/branches/data/branch_service.dart';
 import 'package:gov_ease/features/branches/models/branch_model.dart';
+import 'package:gov_ease/features/branches/screens/branch_details_screen.dart';
+import 'package:gov_ease/features/branches/screens/branches_screen.dart';
 import 'package:gov_ease/features/services/models/service_model.dart';
 
 class ServiceDetailsScreen extends StatefulWidget {
@@ -16,16 +18,17 @@ class ServiceDetailsScreen extends StatefulWidget {
 class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
   int selectedDocsCount = 0;
   List<bool> selectedDocs = [];
-  List<Branch> branches = [];
+  late Future<List<Branch>> _branchesFuture;
+
+  Future<List<Branch>> _loadBranches() {
+    return BranchService().getBranchesForService(widget.service.id);
+  }
 
   @override
   void initState() {
-    // TODO: implement initState
     super.initState();
     selectedDocs = List.filled(widget.service.requiredDocuments.length, false);
-    branches = mockBranches
-        .where((branch) => branch.services.contains(widget.service.name))
-        .toList();
+    _branchesFuture = _loadBranches();
   }
 
   @override
@@ -346,28 +349,79 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
                     fontSize: 18,
                   ),
                 ),
-                for (Branch branch in branches)
-                  Directionality(
-                    textDirection: TextDirection.rtl,
-                    child: ListTile(
-                      onTap: () {},
-                      leading: Image.asset(
-                        "assets/services_images/Map Pin Icon.png",
-                      ),
-                      title: Text(
-                        branch.name,
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: AppColors.textSecondary,
+                FutureBuilder<List<Branch>>(
+                  future: _branchesFuture,
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState == ConnectionState.waiting) {
+                      return const Padding(
+                        padding: EdgeInsets.all(16),
+                        child: Center(child: CircularProgressIndicator()),
+                      );
+                    }
+
+                    if (snapshot.hasError) {
+                      return Center(
+                        child: Column(
+                          children: [
+                            const Text(
+                              'تعذر تحميل الفروع',
+                              textAlign: TextAlign.center,
+                            ),
+                            TextButton(
+                              onPressed: () {
+                                setState(() {
+                                  _branchesFuture = _loadBranches();
+                                });
+                              },
+                              child: const Text('إعادة المحاولة'),
+                            ),
+                          ],
                         ),
-                      ),
-                      subtitle: Text(
-                        '${branch.distanceKm}',
-                        style: TextStyle(color: AppColors.textSecondary),
-                      ),
-                      trailing: Icon(Icons.arrow_forward_ios),
-                    ),
-                  ),
+                      );
+                    }
+
+                    final branches = snapshot.data ?? [];
+
+                    return Column(
+                      children: [
+                        for (Branch branch in branches)
+                          Directionality(
+                            textDirection: TextDirection.rtl,
+                            child: ListTile(
+                              onTap: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => BranchDetailsScreen(
+                                      branch: branch,
+                                      service: widget.service,
+                                    ),
+                                  ),
+                                );
+                              },
+                              leading: Image.asset(
+                                "assets/services_images/Map Pin Icon.png",
+                              ),
+                              title: Text(
+                                branch.name,
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  color: AppColors.textSecondary,
+                                ),
+                              ),
+                              subtitle: Text(
+                                '${branch.distanceKm}',
+                                style: TextStyle(
+                                  color: AppColors.textSecondary,
+                                ),
+                              ),
+                              trailing: Icon(Icons.arrow_forward_ios),
+                            ),
+                          ),
+                      ],
+                    );
+                  },
+                ),
               ],
             ),
           ),
@@ -385,7 +439,12 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
               Expanded(
                 child: ElevatedButton(
                   onPressed: () {
-                    Navigator.pushNamed(context, AppRoutes.booking);
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => BookingScreen(service: widget.service),
+                      ),
+                    );
                   },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.secondary,
@@ -400,7 +459,12 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
               Expanded(
                 child: ElevatedButton(
                   onPressed: () {
-                    Navigator.pushNamed(context, AppRoutes.branchDiscovery);
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => BranchesScreen(service: widget.service),
+                      ),
+                    );
                   },
                   style: ElevatedButton.styleFrom(),
                   child: const Text(
