@@ -1,4 +1,5 @@
 class ServiceModel {
+  String id;
   String name;
   String category;
   String description;
@@ -11,6 +12,7 @@ class ServiceModel {
   String iconPath;
 
   ServiceModel({
+    this.id = '',
     required this.name,
     required this.category,
     required this.description,
@@ -23,8 +25,9 @@ class ServiceModel {
     required this.iconPath,
   });
 
-  factory ServiceModel.fromMap(Map<String, dynamic> data) {
+  factory ServiceModel.fromMap(Map<String, dynamic> data, {String id = ''}) {
     return ServiceModel(
+      id: id,
       name: data['name'],
       category: data['category'],
       description: data['description'],

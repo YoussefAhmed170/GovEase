@@ -18,7 +18,7 @@ class ServicesRepository {
     final snapshot = await _firestore.collection('services').get();
 
     return snapshot.docs.map((doc) {
-      return ServiceModel.fromMap(doc.data());
+      return ServiceModel.fromMap(doc.data(), id: doc.id);
     }).toList();
   }
 }
