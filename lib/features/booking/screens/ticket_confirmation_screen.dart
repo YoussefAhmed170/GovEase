@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:gov_ease/core/constants/app_colors.dart';
-import '../models/booking_model.dart';
+import '../models/ticket_model.dart';
 
 class TicketConfirmationScreen extends StatelessWidget {
-  final BookingModel booking;
+  final TicketModel ticket;
   final String noticeText;
 
   const TicketConfirmationScreen({
     super.key,
-    required this.booking,
+    required this.ticket,
     required this.noticeText,
   });
 
@@ -38,7 +38,7 @@ class TicketConfirmationScreen extends StatelessWidget {
   ];
 
   String get _formattedDate {
-    final d = booking.date;
+    final d = ticket.createdAt;
     return '${_weekdayNames[d.weekday - 1]}، ${d.day} ${_monthNames[d.month - 1]}';
   }
 
@@ -117,7 +117,7 @@ class TicketConfirmationScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        booking.ticketNumber ?? '',
+                        ticket.referenceCode,
                         style: const TextStyle(
                           fontSize: 34,
                           fontWeight: FontWeight.bold,
@@ -127,16 +127,16 @@ class TicketConfirmationScreen extends StatelessWidget {
                       const SizedBox(height: 16),
                       const Divider(color: AppColors.border, height: 1),
                       const SizedBox(height: 12),
-                      _DetailRow(label: 'الخدمة', value: booking.serviceName),
-                      _DetailRow(label: 'الفرع', value: booking.branchName),
+                      _DetailRow(label: 'الخدمة', value: ticket.serviceName),
+                      _DetailRow(label: 'الفرع', value: ticket.branchName),
                       _DetailRow(label: 'التاريخ', value: _formattedDate),
                       _DetailRow(
                         label: 'أمامك الآن',
-                        value: '${booking.peopleAhead ?? 0} أشخاص',
+                        value: '${ticket.peopleAhead} أشخاص',
                       ),
                       _DetailRow(
                         label: 'الانتظار التقديري',
-                        value: '≈ ${booking.estimatedWaitMinutes ?? 0} دقيقة',
+                        value: '≈ ${ticket.estimatedWaitMinutes} دقيقة',
                       ),
                     ],
                   ),
