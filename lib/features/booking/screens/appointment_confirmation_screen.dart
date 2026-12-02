@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:gov_ease/core/constants/app_colors.dart';
-import '../models/booking_model.dart';
+import '../models/appointment_model.dart';
 
 class AppointmentConfirmationScreen extends StatelessWidget {
-  final BookingModel booking;
+  final AppointmentModel appointment;
   final String noticeText;
 
   const AppointmentConfirmationScreen({
     super.key,
-    required this.booking,
+    required this.appointment,
     required this.noticeText,
   });
 
@@ -38,7 +38,7 @@ class AppointmentConfirmationScreen extends StatelessWidget {
   ];
 
   String get _formattedDate {
-    final d = booking.date;
+    final d = appointment.date;
     return '${_weekdayNames[d.weekday - 1]}، ${d.day} ${_monthNames[d.month - 1]}';
   }
 
@@ -101,7 +101,7 @@ class AppointmentConfirmationScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        booking.appointmentRef ?? '',
+                        appointment.referenceCode,
                         style: const TextStyle(
                           fontSize: 26,
                           fontWeight: FontWeight.w500,
@@ -111,10 +111,13 @@ class AppointmentConfirmationScreen extends StatelessWidget {
                       const SizedBox(height: 16),
                       const Divider(color: AppColors.border, height: 1),
                       const SizedBox(height: 12),
-                      _DetailRow(label: 'الخدمة', value: booking.serviceName),
-                      _DetailRow(label: 'الفرع', value: booking.branchName),
+                      _DetailRow(
+                        label: 'الخدمة',
+                        value: appointment.serviceName,
+                      ),
+                      _DetailRow(label: 'الفرع', value: appointment.branchName),
                       _DetailRow(label: 'التاريخ', value: _formattedDate),
-                      _DetailRow(label: 'الوقت', value: booking.timeSlot ?? ''),
+                      _DetailRow(label: 'الوقت', value: appointment.timeSlot),
                     ],
                   ),
                 ),

@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:gov_ease/core/constants/app_colors.dart';
 import '../models/booking_model.dart';
-import '../models/queue_info_model.dart';
 import '../models/time_slot_model.dart';
+import '../services/appointments_service.dart';
 import '../services/booking_service.dart';
+import '../services/tickets_service.dart';
 import '../widgets/booking_dropdown_field.dart';
 import '../widgets/booking_type_selector.dart';
 import '../widgets/date_picker_section.dart';
@@ -36,7 +37,6 @@ class _BookingScreenState extends State<BookingScreen> {
 
   List<ServiceModel> _services = [];
   List<Branch> _branches = [];
-  QueueInfoModel? _queueInfo;
 
   ServiceModel? _selectedService;
   Branch? _selectedBranch;
@@ -53,6 +53,45 @@ class _BookingScreenState extends State<BookingScreen> {
   bool _isLoadingSlots = false;
 
   bool get _isTicket => _type == BookingType.ticket;
+
+  static bool _allowsTicket(ServiceModel? service) {
+    final method = service?.bookingMethod ?? '';
+    return method.contains('تذكرة') || !method.contains('موعد');
+  }
+
+  static bool _allowsAppointment(ServiceModel? service) {
+    final method = service?.bookingMethod ?? '';
+    return method.contains('موعد') || !method.contains('تذكرة');
+  }
+
+  static BookingType _typeFor(ServiceModel service, BookingType current) {
+    if (current == BookingType.ticket && !_allowsTicket(service)) {
+      return BookingType.appointment;
+    }
+    if (current == BookingType.appointment && !_allowsAppointment(service)) {
+      return BookingType.ticket;
+    }
+    return current;
+  }
+
+  void _onTypeChanged(BookingType type) {
+    if (type == BookingType.ticket && !_allowsTicket(_selectedService)) {
+      _showMessage('هذه الخدمة متاحة بالموعد فقط');
+      return;
+    }
+    if (type == BookingType.appointment &&
+        !_allowsAppointment(_selectedService)) {
+      _showMessage('هذه الخدمة متاحة بالتذكرة فقط');
+      return;
+    }
+    setState(() => _type = type);
+  }
+
+  void _showMessage(String message, {SnackBarAction? action}) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message), action: action));
+  }
 
   bool get _canContinue {
     if (_isSubmitting) return false;
@@ -74,7 +113,6 @@ class _BookingScreenState extends State<BookingScreen> {
     });
 
     try {
-      final queueInfo = await _bookingService.getQueueInfo();
       final services = await _loadServiceOptions();
 
       if (services.isEmpty) {
@@ -86,9 +124,9 @@ class _BookingScreenState extends State<BookingScreen> {
 
       if (!mounted) return;
       setState(() {
-        _queueInfo = queueInfo;
         _services = services;
         _selectedService = selectedService;
+        _type = _typeFor(selectedService, _type);
         _branches = branches;
         _selectedBranch = branches.isNotEmpty ? branches.first : null;
         _isLoading = false;
@@ -128,6 +166,7 @@ class _BookingScreenState extends State<BookingScreen> {
 
     setState(() {
       _selectedService = service;
+      _type = _typeFor(service, _type);
       if (widget.branch == null) {
         _branches = [];
         _selectedBranch = null;
@@ -180,39 +219,53 @@ class _BookingScreenState extends State<BookingScreen> {
   }
 
   Future<void> _onContinue() async {
+    if (_isSubmitting) return;
     final service = _selectedService;
     final branch = _selectedBranch;
     if (service == null || branch == null) return;
 
     if (_isTicket) {
-      await _submitTicket(service.name, branch.name);
+      await _submitTicket(service, branch);
     } else {
-      await _submitAppointment(service.name, branch.name);
+      await _submitAppointment(service, branch);
     }
   }
 
-  Future<void> _submitTicket(String service, String branch) async {
+  Future<void> _submitTicket(ServiceModel service, Branch branch) async {
     setState(() => _isSubmitting = true);
 
-    final booking = await _bookingService.createTicket(
-      serviceName: service,
-      branchName: branch,
-    );
+    try {
+      final ticket = await TicketsService().createTicket(
+        service: service,
+        branch: branch,
+      );
 
-    if (!mounted) return;
-    setState(() => _isSubmitting = false);
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
 
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => TicketConfirmationScreen(
-          booking: booking,
-          noticeText: _bookingService.ticketNotice,
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => TicketConfirmationScreen(
+            ticket: ticket,
+            noticeText: _bookingService.ticketNotice,
+          ),
         ),
-      ),
-    );
+      );
+    } on TicketBookingException catch (e) {
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
+      _showMessage(e.message);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
+      _showMessage(
+        'تعذر حجز التذكرة، حاول مرة أخرى',
+        action: SnackBarAction(label: 'إعادة المحاولة', onPressed: _onContinue),
+      );
+    }
   }
 
-  Future<void> _submitAppointment(String service, String branch) async {
+  Future<void> _submitAppointment(ServiceModel service, Branch branch) async {
     final date = _selectedDate;
     if (date == null) return;
 
@@ -220,24 +273,37 @@ class _BookingScreenState extends State<BookingScreen> {
 
     setState(() => _isSubmitting = true);
 
-    final booking = await _bookingService.createAppointment(
-      serviceName: service,
-      branchName: branch,
-      date: date,
-      timeSlot: slot.time,
-    );
+    try {
+      final appointment = await AppointmentsService().createAppointment(
+        service: service,
+        branch: branch,
+        date: date,
+        timeSlot: slot.time,
+      );
 
-    if (!mounted) return;
-    setState(() => _isSubmitting = false);
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
 
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => AppointmentConfirmationScreen(
-          booking: booking,
-          noticeText: _bookingService.appointmentNotice,
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => AppointmentConfirmationScreen(
+            appointment: appointment,
+            noticeText: _bookingService.appointmentNotice,
+          ),
         ),
-      ),
-    );
+      );
+    } on AppointmentBookingException catch (e) {
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
+      _showMessage(e.message);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
+      _showMessage(
+        'تعذر حجز الموعد، حاول مرة أخرى',
+        action: SnackBarAction(label: 'إعادة المحاولة', onPressed: _onContinue),
+      );
+    }
   }
 
   @override
@@ -379,14 +445,14 @@ class _BookingScreenState extends State<BookingScreen> {
         const SizedBox(height: 12),
         BookingTypeSelector(
           selected: _type,
-          onChanged: (t) => setState(() => _type = t),
+          onChanged: _onTypeChanged,
         ),
-        if (_isTicket && _queueInfo != null) ...[
+        if (_isTicket && _selectedBranch != null) ...[
           const SizedBox(height: 20),
           QueueInfoCard(
-            closingTime: _queueInfo!.closingTime,
-            peopleWaiting: _queueInfo!.peopleWaiting,
-            estimatedWaitMinutes: _queueInfo!.estimatedWaitMinutes,
+            closingTime: _selectedBranch!.ticketCutoff,
+            peopleWaiting: _selectedBranch!.waitingCount,
+            estimatedWaitMinutes: _selectedBranch!.estimatedWaitMinutes,
           ),
           const SizedBox(height: 20),
           const Text(
@@ -503,13 +569,22 @@ class _BookingScreenState extends State<BookingScreen> {
                   borderRadius: BorderRadius.circular(14),
                 ),
               ),
-              child: Text(
-                _isTicket ? 'تأكيد حجز التذكرة' : 'تأكيد الموعد',
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
+              child: _isSubmitting
+                  ? const SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.5,
+                        color: Colors.white,
+                      ),
+                    )
+                  : Text(
+                      _isTicket ? 'تأكيد حجز التذكرة' : 'تأكيد الموعد',
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
             ),
           ),
         ],
