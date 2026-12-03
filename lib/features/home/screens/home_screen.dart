@@ -10,6 +10,8 @@ import 'package:gov_ease/features/branches/screens/branch_details_screen.dart';
 import 'package:gov_ease/features/my_bookings/screens/appointment_details_screen.dart';
 import 'package:gov_ease/features/my_bookings/screens/ticket_tracking_screen.dart';
 import 'package:gov_ease/features/my_bookings/services/my_bookings_service.dart';
+import 'package:gov_ease/features/notifications_and_profile/notifications/screens/notifications_screen.dart';
+import 'package:gov_ease/features/notifications_and_profile/notifications/services/notification_service.dart';
 import 'package:gov_ease/features/services/data/services_repository.dart';
 import 'package:gov_ease/features/services/models/service_model.dart';
 import 'package:gov_ease/features/services/screens/service_details_screen.dart';
@@ -41,6 +43,7 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _appointmentLoading = true;
   bool _branchesLoading = true;
   bool _popularLoading = true;
+  bool _hasUnread = false;
   TicketModel? _ticket;
   AppointmentModel? _appointment;
   List<Branch> _branches = [];
@@ -60,7 +63,26 @@ class _HomeScreenState extends State<HomeScreen> {
       _loadAppointment(),
       _loadBranches(),
       _loadPopularServices(),
+      _loadUnread(),
     ]);
+  }
+
+  Future<void> _loadUnread() async {
+    bool hasUnread;
+    try {
+      hasUnread = await NotificationService().hasUnread();
+    } catch (_) {
+      hasUnread = false;
+    }
+    if (!mounted) return;
+    setState(() => _hasUnread = hasUnread);
+  }
+
+  void _openNotifications() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const NotificationsScreen()),
+    ).then((_) => _loadUnread());
   }
 
   Future<void> _loadPopularServices() async {
@@ -231,7 +253,11 @@ class _HomeScreenState extends State<HomeScreen> {
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
               children: [
-                HomeHeader(fullName: _userName),
+                HomeHeader(
+                  fullName: _userName,
+                  hasUnread: _hasUnread,
+                  onBellTap: _openNotifications,
+                ),
                 const SizedBox(height: 20),
                 _searchBar(),
                 if (_ticketLoading) ...[

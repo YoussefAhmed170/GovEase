@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:gov_ease/features/booking/models/ticket_model.dart';
 import 'package:gov_ease/features/branches/models/branch_model.dart';
+import 'package:gov_ease/features/notifications_and_profile/notifications/services/notification_service.dart';
 import 'package:gov_ease/features/services/models/service_model.dart';
 
 class TicketBookingException implements Exception {
@@ -29,7 +30,9 @@ class TicketsService {
     final branchRef = _firestore.collection('branches').doc(branch.id);
     final ticketRef = _firestore.collection('tickets').doc();
 
-    return _firestore.runTransaction<TicketModel>((transaction) async {
+    final created = await _firestore.runTransaction<TicketModel>((
+      transaction,
+    ) async {
       final snapshot = await transaction.get(branchRef);
       final data = snapshot.data();
 
@@ -85,5 +88,14 @@ class TicketsService {
 
       return ticket;
     });
+
+    await NotificationService().notify(
+      type: NotificationService.ticketBooked,
+      title: 'تم حجز تذكرتك',
+      body:
+          'تذكرتك ${created.referenceCode} لخدمة ${created.serviceName} في ${created.branchName}.',
+    );
+
+    return created;
   }
 }

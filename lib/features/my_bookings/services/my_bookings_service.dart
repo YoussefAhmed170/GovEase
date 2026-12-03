@@ -4,6 +4,7 @@ import 'package:gov_ease/features/booking/models/appointment_model.dart';
 import 'package:gov_ease/features/booking/models/ticket_model.dart';
 import 'package:gov_ease/features/branches/data/branch_service.dart';
 import 'package:gov_ease/features/branches/models/branch_model.dart';
+import 'package:gov_ease/features/notifications_and_profile/notifications/services/notification_service.dart';
 
 class MyBookingsException implements Exception {
   final String message;
@@ -78,10 +79,12 @@ class MyBookingsService {
   Future<void> cancelTicket(String ticketId) async {
     final uid = _requireUid();
     final ticketRef = _firestore.collection('tickets').doc(ticketId);
+    Map<String, dynamic> cancelled = {};
 
     await _firestore.runTransaction<void>((transaction) async {
       final ticketSnapshot = await transaction.get(ticketRef);
       final ticketData = ticketSnapshot.data();
+      cancelled = ticketData ?? {};
 
       if (!ticketSnapshot.exists || ticketData == null) {
         throw const MyBookingsException('التذكرة غير موجودة');
@@ -119,6 +122,13 @@ class MyBookingsService {
         });
       }
     });
+
+    await NotificationService().notify(
+      type: NotificationService.ticketCancelled,
+      title: 'تم إلغاء تذكرتك',
+      body:
+          'تم إلغاء التذكرة ${cancelled['referenceCode'] ?? ''} لخدمة ${cancelled['serviceName'] ?? ''}.',
+    );
   }
 
   Future<void> cancelAppointment(String appointmentId) async {
@@ -142,6 +152,13 @@ class MyBookingsService {
     }
 
     await appointmentRef.update({'status': 'cancelled'});
+
+    await NotificationService().notify(
+      type: NotificationService.appointmentCancelled,
+      title: 'تم إلغاء موعدك',
+      body:
+          'تم إلغاء الموعد ${data['referenceCode'] ?? ''} لخدمة ${data['serviceName'] ?? ''}.',
+    );
   }
 
   Future<void> rescheduleAppointment({
@@ -183,5 +200,12 @@ class MyBookingsService {
       'date': Timestamp.fromDate(day),
       'timeSlot': newTimeSlot,
     });
+
+    await NotificationService().notify(
+      type: NotificationService.appointmentRescheduled,
+      title: 'تم تعديل موعدك',
+      body:
+          'موعدك ${data['referenceCode'] ?? ''} لخدمة ${data['serviceName'] ?? ''} أصبح يوم ${NotificationService.formatDate(day)} الساعة $newTimeSlot.',
+    );
   }
 }

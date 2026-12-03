@@ -26,8 +26,15 @@ class NotificationCard extends StatelessWidget {
     switch (notification.type) {
       case NotificationType.appointmentConfirmed:
         return Icons.event_available_outlined;
+      case NotificationType.appointmentRescheduled:
+        return Icons.update;
       case NotificationType.documentsReminder:
         return Icons.alarm;
+      case NotificationType.ticketBooked:
+        return Icons.confirmation_number_outlined;
+      case NotificationType.ticketCancelled:
+      case NotificationType.appointmentCancelled:
+        return Icons.cancel_outlined;
       case NotificationType.queueNear:
       case NotificationType.serviceCompleted:
         return Icons.sync;
@@ -37,6 +44,7 @@ class NotificationCard extends StatelessWidget {
   Color get _iconBg {
     switch (notification.type) {
       case NotificationType.appointmentConfirmed:
+      case NotificationType.appointmentRescheduled:
         return const Color(0xFFE6E9FB);
       case NotificationType.documentsReminder:
         return const Color(0xFFFDF0C8);
@@ -48,6 +56,7 @@ class NotificationCard extends StatelessWidget {
   Color get _iconColor {
     switch (notification.type) {
       case NotificationType.appointmentConfirmed:
+      case NotificationType.appointmentRescheduled:
         return const Color(0xFF3730A3);
       case NotificationType.documentsReminder:
         return const Color(0xFFB45309);

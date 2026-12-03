@@ -4,8 +4,15 @@ import '../data/home_static_data.dart';
 
 class HomeHeader extends StatelessWidget {
   final String fullName;
+  final bool hasUnread;
+  final VoidCallback? onBellTap;
 
-  const HomeHeader({super.key, required this.fullName});
+  const HomeHeader({
+    super.key,
+    required this.fullName,
+    this.hasUnread = false,
+    this.onBellTap,
+  });
 
   String get _firstName {
     final parts = fullName.trim().split(RegExp(r'\s+'));
@@ -72,18 +79,42 @@ class HomeHeader extends StatelessWidget {
             ],
           ),
         ),
-        Container(
-          width: 44,
-          height: 44,
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            shape: BoxShape.circle,
-            border: Border.all(color: AppColors.border.withValues(alpha: 0.6)),
-          ),
-          child: const Icon(
-            Icons.notifications_none_rounded,
-            size: 22,
-            color: AppColors.textPrimary,
+        InkWell(
+          onTap: onBellTap,
+          customBorder: const CircleBorder(),
+          child: Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: AppColors.border.withValues(alpha: 0.6),
+              ),
+            ),
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                const Icon(
+                  Icons.notifications_none_rounded,
+                  size: 22,
+                  color: AppColors.textPrimary,
+                ),
+                if (hasUnread)
+                  Positioned(
+                    top: 9,
+                    right: 11,
+                    child: Container(
+                      width: 8,
+                      height: 8,
+                      decoration: const BoxDecoration(
+                        color: AppColors.error,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
       ],

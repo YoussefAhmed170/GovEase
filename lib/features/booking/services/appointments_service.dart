@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:gov_ease/features/booking/models/appointment_model.dart';
 import 'package:gov_ease/features/branches/models/branch_model.dart';
+import 'package:gov_ease/features/notifications_and_profile/notifications/services/notification_service.dart';
 import 'package:gov_ease/features/services/models/service_model.dart';
 
 class AppointmentBookingException implements Exception {
@@ -75,6 +76,13 @@ class AppointmentsService {
       ...appointment.toMap(),
       'createdAt': FieldValue.serverTimestamp(),
     });
+
+    await NotificationService().notify(
+      type: NotificationService.appointmentBooked,
+      title: 'تم تأكيد موعدك',
+      body:
+          'موعدك ${appointment.referenceCode} لخدمة ${appointment.serviceName} في ${appointment.branchName} يوم ${NotificationService.formatDate(day)} الساعة $timeSlot.',
+    );
 
     return appointment;
   }
