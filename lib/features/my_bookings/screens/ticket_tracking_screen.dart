@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:gov_ease/core/constants/app_colors.dart';
 import 'package:gov_ease/features/booking/models/ticket_model.dart';
 import 'package:gov_ease/features/branches/models/branch_model.dart';
+import 'package:gov_ease/main_layout_screen.dart';
 import '../services/my_bookings_service.dart';
 import '../widgets/arrival_tip_card.dart';
 import '../widgets/queue_position_card.dart';
@@ -23,6 +24,7 @@ class _TicketTrackingScreenState extends State<TicketTrackingScreen> {
   late TicketModel ticket = widget.ticket;
   Branch? _branch;
   bool _isRefreshing = false;
+  bool _isCancelling = false;
 
   bool get _isActive =>
       ticket.status == 'waiting' ||
@@ -81,6 +83,66 @@ class _TicketTrackingScreenState extends State<TicketTrackingScreen> {
     }
   }
 
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<bool> _confirmCancel() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: AlertDialog(
+          title: const Text('إلغاء التذكرة'),
+          content: const Text(
+            'هل أنت متأكد من إلغاء التذكرة؟ لا يمكن التراجع عن هذا الإجراء.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('تراجع'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              style: TextButton.styleFrom(foregroundColor: AppColors.error),
+              child: const Text('تأكيد الإلغاء'),
+            ),
+          ],
+        ),
+      ),
+    );
+    return confirmed ?? false;
+  }
+
+  Future<void> _cancel() async {
+    if (_isCancelling) return;
+    if (!await _confirmCancel()) return;
+    if (!mounted || _isCancelling) return;
+
+    setState(() => _isCancelling = true);
+
+    try {
+      await _service.cancelTicket(ticket.id);
+      if (!mounted) return;
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(
+          builder: (_) => const MainLayoutScreen(initialIndex: 1),
+        ),
+        (route) => false,
+      );
+    } on MyBookingsException catch (e) {
+      if (!mounted) return;
+      setState(() => _isCancelling = false);
+      _showMessage(e.message);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _isCancelling = false);
+      _showMessage('تعذر إلغاء الحجز، حاول مرة أخرى');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Directionality(
@@ -98,7 +160,7 @@ class _TicketTrackingScreenState extends State<TicketTrackingScreen> {
           actions: [
             if (_isActive)
               IconButton(
-                onPressed: _isRefreshing ? null : _refresh,
+                onPressed: _isRefreshing || _isCancelling ? null : _refresh,
                 icon: const Icon(Icons.refresh_rounded),
               ),
           ],
@@ -129,7 +191,7 @@ class _TicketTrackingScreenState extends State<TicketTrackingScreen> {
                 SizedBox(
                   width: double.infinity,
                   child: OutlinedButton(
-                    onPressed: () {},
+                    onPressed: _isCancelling ? null : _cancel,
                     style: OutlinedButton.styleFrom(
                       foregroundColor: AppColors.error,
                       side: const BorderSide(color: Color(0xFFFECACA)),
@@ -138,13 +200,22 @@ class _TicketTrackingScreenState extends State<TicketTrackingScreen> {
                         borderRadius: BorderRadius.circular(14),
                       ),
                     ),
-                    child: const Text(
-                      'إلغاء التذكرة',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
+                    child: _isCancelling
+                        ? const SizedBox(
+                            width: 22,
+                            height: 22,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.5,
+                              color: AppColors.error,
+                            ),
+                          )
+                        : const Text(
+                            'إلغاء التذكرة',
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
                   ),
                 ),
                 const SizedBox(height: 12),

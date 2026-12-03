@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:gov_ease/core/constants/app_colors.dart';
 import 'package:gov_ease/features/booking/models/appointment_model.dart';
+import 'package:gov_ease/main_layout_screen.dart';
 import '../services/my_bookings_service.dart';
 import '../widgets/appointment_info_card.dart';
 import '../widgets/branch_location_card.dart';
 import '../widgets/bring_documents_card.dart';
+import 'reschedule_screen.dart';
 
 class AppointmentDetailsScreen extends StatefulWidget {
   final AppointmentModel appointment;
@@ -22,6 +24,7 @@ class _AppointmentDetailsScreenState extends State<AppointmentDetailsScreen> {
   String? _address;
   bool _addressFailed = false;
   List<String> _documents = [];
+  bool _isCancelling = false;
 
   AppointmentModel get appointment => widget.appointment;
 
@@ -61,6 +64,66 @@ class _AppointmentDetailsScreenState extends State<AppointmentDetailsScreen> {
       if (!mounted) return;
       setState(() => _documents = documents);
     } catch (_) {}
+  }
+
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<bool> _confirmCancel() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: AlertDialog(
+          title: const Text('إلغاء الموعد'),
+          content: const Text(
+            'هل أنت متأكد من إلغاء الموعد؟ لا يمكن التراجع عن هذا الإجراء.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('تراجع'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              style: TextButton.styleFrom(foregroundColor: AppColors.error),
+              child: const Text('تأكيد الإلغاء'),
+            ),
+          ],
+        ),
+      ),
+    );
+    return confirmed ?? false;
+  }
+
+  Future<void> _cancel() async {
+    if (_isCancelling) return;
+    if (!await _confirmCancel()) return;
+    if (!mounted || _isCancelling) return;
+
+    setState(() => _isCancelling = true);
+
+    try {
+      await _service.cancelAppointment(appointment.id);
+      if (!mounted) return;
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(
+          builder: (_) => const MainLayoutScreen(initialIndex: 1),
+        ),
+        (route) => false,
+      );
+    } on MyBookingsException catch (e) {
+      if (!mounted) return;
+      setState(() => _isCancelling = false);
+      _showMessage(e.message);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _isCancelling = false);
+      _showMessage('تعذر إلغاء الحجز، حاول مرة أخرى');
+    }
   }
 
   @override
@@ -115,7 +178,7 @@ class _AppointmentDetailsScreenState extends State<AppointmentDetailsScreen> {
                   children: [
                     Expanded(
                       child: OutlinedButton(
-                        onPressed: () {},
+                        onPressed: _isCancelling ? null : _cancel,
                         style: OutlinedButton.styleFrom(
                           foregroundColor: AppColors.error,
                           side: const BorderSide(color: Color(0xFFFECACA)),
@@ -124,19 +187,36 @@ class _AppointmentDetailsScreenState extends State<AppointmentDetailsScreen> {
                             borderRadius: BorderRadius.circular(14),
                           ),
                         ),
-                        child: const Text(
-                          'إلغاء الموعد',
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
+                        child: _isCancelling
+                            ? const SizedBox(
+                                width: 22,
+                                height: 22,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2.5,
+                                  color: AppColors.error,
+                                ),
+                              )
+                            : const Text(
+                                'إلغاء الموعد',
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
                       ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: ElevatedButton(
-                        onPressed: () {},
+                        onPressed: _isCancelling
+                            ? null
+                            : () => Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => RescheduleScreen(
+                                    appointment: appointment,
+                                  ),
+                                ),
+                              ),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.iconBackground,
                           foregroundColor: AppColors.textPrimary,

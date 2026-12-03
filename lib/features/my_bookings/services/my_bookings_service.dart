@@ -74,4 +74,114 @@ class MyBookingsService {
     if (!doc.exists || data == null) return [];
     return List<String>.from(data['requiredDocuments'] ?? []);
   }
+
+  Future<void> cancelTicket(String ticketId) async {
+    final uid = _requireUid();
+    final ticketRef = _firestore.collection('tickets').doc(ticketId);
+
+    await _firestore.runTransaction<void>((transaction) async {
+      final ticketSnapshot = await transaction.get(ticketRef);
+      final ticketData = ticketSnapshot.data();
+
+      if (!ticketSnapshot.exists || ticketData == null) {
+        throw const MyBookingsException('التذكرة غير موجودة');
+      }
+
+      if (ticketData['userId'] != uid) {
+        throw const MyBookingsException('لا يمكنك إلغاء هذه التذكرة');
+      }
+
+      final status = ticketData['status'];
+      if (status == 'called' || status == 'inService') {
+        throw const MyBookingsException(
+          'لا يمكن إلغاء التذكرة بعد النداء عليها',
+        );
+      }
+      if (status != 'waiting') {
+        throw const MyBookingsException('هذه التذكرة غير قابلة للإلغاء');
+      }
+
+      final branchId = (ticketData['branchId'] ?? '') as String;
+      final branchRef = branchId.isEmpty
+          ? null
+          : _firestore.collection('branches').doc(branchId);
+      final branchSnapshot =
+          branchRef == null ? null : await transaction.get(branchRef);
+      final branchData = branchSnapshot?.data();
+
+      transaction.update(ticketRef, {'status': 'cancelled'});
+
+      if (branchRef != null && branchSnapshot!.exists && branchData != null) {
+        final waitingCount =
+            (branchData['waitingCount'] as num?)?.toInt() ?? 0;
+        transaction.update(branchRef, {
+          'waitingCount': waitingCount > 0 ? waitingCount - 1 : 0,
+        });
+      }
+    });
+  }
+
+  Future<void> cancelAppointment(String appointmentId) async {
+    final uid = _requireUid();
+    final appointmentRef =
+        _firestore.collection('appointments').doc(appointmentId);
+
+    final snapshot = await appointmentRef.get();
+    final data = snapshot.data();
+
+    if (!snapshot.exists || data == null) {
+      throw const MyBookingsException('الموعد غير موجود');
+    }
+
+    if (data['userId'] != uid) {
+      throw const MyBookingsException('لا يمكنك إلغاء هذا الموعد');
+    }
+
+    if (data['status'] != 'confirmed') {
+      throw const MyBookingsException('هذا الموعد غير قابل للإلغاء');
+    }
+
+    await appointmentRef.update({'status': 'cancelled'});
+  }
+
+  Future<void> rescheduleAppointment({
+    required String appointmentId,
+    required DateTime newDate,
+    required String newTimeSlot,
+  }) async {
+    final uid = _requireUid();
+    final appointmentRef =
+        _firestore.collection('appointments').doc(appointmentId);
+
+    final snapshot = await appointmentRef.get();
+    final data = snapshot.data();
+
+    if (!snapshot.exists || data == null) {
+      throw const MyBookingsException('الموعد غير موجود');
+    }
+
+    if (data['userId'] != uid) {
+      throw const MyBookingsException('لا يمكنك تعديل هذا الموعد');
+    }
+
+    if (data['status'] != 'confirmed') {
+      throw const MyBookingsException('هذا الموعد غير قابل لإعادة الجدولة');
+    }
+
+    final day = DateTime(newDate.year, newDate.month, newDate.day);
+    final currentDate = (data['date'] as Timestamp?)?.toDate();
+    final sameDay = currentDate != null &&
+        currentDate.year == day.year &&
+        currentDate.month == day.month &&
+        currentDate.day == day.day;
+
+    if (sameDay && data['timeSlot'] == newTimeSlot) {
+      throw const MyBookingsException('اختر موعداً مختلفاً عن الموعد الحالي');
+    }
+
+    await appointmentRef.update({
+      'date': Timestamp.fromDate(day),
+      'timeSlot': newTimeSlot,
+    });
+  }
 }
