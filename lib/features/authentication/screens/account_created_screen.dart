@@ -58,7 +58,11 @@ class AccountCreatedScreen extends StatelessWidget {
               CustomElevatedButton(
                 text: 'الانتقال إلى الرئيسية',
                 onPressed: () {
-                  Navigator.pushReplacementNamed(context, AppRoutes.mainLayout);
+                  Navigator.pushNamedAndRemoveUntil(
+                    context,
+                    AppRoutes.mainLayout,
+                    (r) => false,
+                  );
                 },
               ),
             ],

@@ -7,7 +7,7 @@ import 'package:gov_ease/features/services/screens/services_catalog_screen.dart'
 class MainLayoutScreen extends StatefulWidget {
   final int initialIndex;
 
-  const MainLayoutScreen({super.key, this.initialIndex = 0});
+  const MainLayoutScreen({super.key, this.initialIndex = 3});
 
   @override
   State<MainLayoutScreen> createState() => _MainLayoutScreenState();

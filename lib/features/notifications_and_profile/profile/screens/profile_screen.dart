@@ -1,7 +1,8 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:gov_ease/core/app_routes.dart';
 import 'package:gov_ease/core/constants/app_colors.dart';
-import '../data/profile_mock_data.dart';
+import 'package:gov_ease/features/authentication/data/auth_service.dart';
 import '../models/profile_model.dart';
 import '../widgets/profile_header_card.dart';
 import '../widgets/section_title.dart';
@@ -17,10 +18,33 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-  ProfileModel _profile = profileMockData;
+  ProfileModel _profile = _profileFromUser(FirebaseAuth.instance.currentUser);
 
-  void _logout() {
-    // TODO: Firebase signOut هيتضاف في مرحلة الربط
+  static ProfileModel _profileFromUser(User? user) {
+    final email = user?.email ?? '';
+    final displayName = user?.displayName?.trim() ?? '';
+    final emailName = email.contains('@') ? email.split('@').first : email;
+    final name = displayName.isNotEmpty
+        ? displayName
+        : (emailName.isNotEmpty ? emailName : 'مستخدم');
+    return ProfileModel(
+      name: name,
+      email: email,
+      memberSince: user?.metadata.creationTime ?? DateTime.now(),
+    );
+  }
+
+  Future<void> _logout() async {
+    try {
+      await AuthService().logout();
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تعذر تسجيل الخروج، حاول مرة أخرى')),
+      );
+      return;
+    }
+    if (!mounted) return;
     Navigator.pushNamedAndRemoveUntil(context, AppRoutes.login, (r) => false);
   }
 
