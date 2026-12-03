@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:gov_ease/core/constants/app_colors.dart';
+import 'package:gov_ease/features/home/screens/home_screen.dart';
 import 'package:gov_ease/features/my_bookings/screens/my_bookings_screen.dart';
 import 'package:gov_ease/features/notifications_and_profile/profile/screens/profile_screen.dart';
 import 'package:gov_ease/features/services/screens/services_catalog_screen.dart';
@@ -20,7 +21,10 @@ class _MainLayoutScreenState extends State<MainLayoutScreen> {
     const ProfileScreen(),
     MyBookingsScreen(onNewBooking: () => setState(() => _currentIndex = 2)),
     const ServicesCatalogScreen(),
-    const Center(child: Text('شاشة الرئيسية', style: TextStyle(fontSize: 16))),
+    HomeScreen(
+      onOpenServices: () => setState(() => _currentIndex = 2),
+      onOpenBookings: () => setState(() => _currentIndex = 1),
+    ),
   ];
 
   @override
