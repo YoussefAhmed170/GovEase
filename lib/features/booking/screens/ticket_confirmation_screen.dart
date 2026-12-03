@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:gov_ease/core/constants/app_colors.dart';
+import 'package:gov_ease/features/my_bookings/screens/ticket_tracking_screen.dart';
+import 'package:gov_ease/main_layout_screen.dart';
 import '../models/ticket_model.dart';
 
 class TicketConfirmationScreen extends StatelessWidget {
@@ -42,8 +44,19 @@ class TicketConfirmationScreen extends StatelessWidget {
     return '${_weekdayNames[d.weekday - 1]}، ${d.day} ${_monthNames[d.month - 1]}';
   }
 
-  void _backToStart(BuildContext context) {
-    Navigator.of(context).popUntil((route) => route.isFirst);
+  void _openMainTab(BuildContext context, int index) {
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => MainLayoutScreen(initialIndex: index)),
+      (route) => false,
+    );
+  }
+
+  void _trackTicket(BuildContext context) {
+    final navigator = Navigator.of(context);
+    _openMainTab(context, 1);
+    navigator.push(
+      MaterialPageRoute(builder: (_) => TicketTrackingScreen(ticket: ticket)),
+    );
   }
 
   @override
@@ -61,7 +74,7 @@ class TicketConfirmationScreen extends StatelessWidget {
                 Align(
                   alignment: AlignmentDirectional.centerStart,
                   child: IconButton(
-                    onPressed: () => _backToStart(context),
+                    onPressed: () => _openMainTab(context, 3),
                     icon: const Icon(Icons.close),
                     color: AppColors.textPrimary,
                   ),
@@ -175,7 +188,7 @@ class TicketConfirmationScreen extends StatelessWidget {
                 SizedBox(
                   height: 52,
                   child: ElevatedButton(
-                    onPressed: () => _backToStart(context),
+                    onPressed: () => _trackTicket(context),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.actionBlue,
                       foregroundColor: Colors.white,
@@ -194,7 +207,7 @@ class TicketConfirmationScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 TextButton(
-                  onPressed: () => _backToStart(context),
+                  onPressed: () => _openMainTab(context, 1),
                   child: const Text(
                     'عرض حجوزاتي',
                     style: TextStyle(color: AppColors.textPrimary),

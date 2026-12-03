@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:gov_ease/core/constants/app_colors.dart';
-import 'package:gov_ease/core/models/ticket_model.dart';
+import 'package:gov_ease/features/booking/models/ticket_model.dart';
 import 'booking_status_badge.dart';
 
 class TicketHeroCard extends StatelessWidget {
