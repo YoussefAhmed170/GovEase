@@ -16,27 +16,15 @@ class AppRoutes {
   static const String register = '/register';
   static const String accountCreated = '/account-created';
   static const String forgotPassword = '/forgot-password';
-  static const String resetPassword = '/reset-password';
 
   static const String mainLayout = 'main-layout';
 
   //(home & services & branches)
-  static const String home = '/home';
   static const String servicesCatalog = '/services-Catalog';
-  static const String serviceDetails = '/service-details';
   static const String branchDiscovery = '/branches-discovery';
-  static const String branchDetails = '/branch-details';
-
-  static const String notifications = '/notifications';
-  static const String profile = '/profile';
 
   // (Bookings)
   static const String booking = '/booking';
-  static const String ticketConfirmation = '/ticket-confirmation';
-  static const String appointmentConfirmation = '/appointment-confirmation';
-  static const String myBookings = '/my-bookings';
-  static const String ticketTracking = '/ticket-tracking';
-  static const String appointmentDetails = '/appointment-details';
 
   static Map<String, WidgetBuilder> get routes => {
     splash: (context) => const SplashScreen(),
