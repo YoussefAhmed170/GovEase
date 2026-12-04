@@ -45,8 +45,13 @@ class _LoginScreenState extends State<LoginScreen> {
     });
 
     try {
-      await AuthService().login(email: email, password: password);
+      final user = await AuthService().login(email: email, password: password);
       if (!mounted) return;
+      if (user == null || !user.emailVerified) {
+        await _showVerifyEmailDialog();
+        await AuthService().logout();
+        return;
+      }
       Navigator.pushNamedAndRemoveUntil(
         context,
         AppRoutes.mainLayout,
@@ -58,6 +63,80 @@ class _LoginScreenState extends State<LoginScreen> {
     } finally {
       if (mounted) setState(() => isLoading = false);
     }
+  }
+
+  Future<void> _showVerifyEmailDialog() {
+    String? dialogMessage;
+    bool isSending = false;
+
+    return showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) {
+          Future<void> resend() async {
+            setDialogState(() {
+              isSending = true;
+              dialogMessage = null;
+            });
+            String result;
+            try {
+              await AuthService().resendVerification();
+              result = 'تم إرسال رابط التأكيد إلى بريدك الإلكتروني';
+            } on FirebaseAuthException catch (e) {
+              result = e.code == 'too-many-requests'
+                  ? 'تم إرسال عدة روابط مؤخراً، يرجى الانتظار قليلاً ثم المحاولة مرة أخرى'
+                  : authErrorMessage(e);
+            } catch (_) {
+              result = 'حدث خطأ، حاول مرة أخرى';
+            }
+            if (!dialogContext.mounted) return;
+            setDialogState(() {
+              isSending = false;
+              dialogMessage = result;
+            });
+          }
+
+          return Directionality(
+            textDirection: TextDirection.rtl,
+            child: AlertDialog(
+              title: const Text('تأكيد البريد الإلكتروني'),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'يرجى تأكيد بريدك الإلكتروني أولاً من الرابط المرسل إليك',
+                  ),
+                  if (dialogMessage != null) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      dialogMessage!,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: AppColors.textHint,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: isSending ? null : resend,
+                  child: const Text('إعادة إرسال رابط التأكيد'),
+                ),
+                TextButton(
+                  onPressed: isSending
+                      ? null
+                      : () => Navigator.of(dialogContext).pop(),
+                  child: const Text('حسناً'),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
   }
 
   @override

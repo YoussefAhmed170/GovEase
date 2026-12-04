@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:gov_ease/core/app_routes.dart';
 import 'package:gov_ease/core/constants/app_colors.dart';
@@ -15,11 +16,30 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   void initState() {
     super.initState();
-    Timer(const Duration(seconds: 2), () {
-      if (mounted) {
-        Navigator.pushReplacementNamed(context, AppRoutes.login);
-      }
-    });
+    Timer(const Duration(seconds: 2), _route);
+  }
+
+  Future<void> _route() async {
+    if (!mounted) return;
+    final auth = FirebaseAuth.instance;
+    if (auth.currentUser != null) {
+      try {
+        await auth.currentUser!.reload();
+      } catch (_) {}
+      if (!mounted) return;
+    }
+    final user = auth.currentUser;
+    if (user != null && user.emailVerified) {
+      Navigator.pushReplacementNamed(context, AppRoutes.mainLayout);
+      return;
+    }
+    if (user != null) {
+      try {
+        await auth.signOut();
+      } catch (_) {}
+      if (!mounted) return;
+    }
+    Navigator.pushReplacementNamed(context, AppRoutes.login);
   }
 
   @override
