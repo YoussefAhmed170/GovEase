@@ -14,11 +14,29 @@ class AuthService {
       password: password,
     );
     await credential.user?.updateDisplayName(fullName);
+    try {
+      await credential.user?.sendEmailVerification();
+    } catch (_) {}
+    await _auth.signOut();
   }
 
   // login
-  Future<void> login({required String email, required String password}) async {
-    await _auth.signInWithEmailAndPassword(email: email, password: password);
+  Future<User?> login({required String email, required String password}) async {
+    final credential = await _auth.signInWithEmailAndPassword(
+      email: email,
+      password: password,
+    );
+    try {
+      await credential.user?.reload();
+    } catch (_) {
+      await _auth.signOut();
+      rethrow;
+    }
+    return _auth.currentUser;
+  }
+
+  Future<void> resendVerification() async {
+    await _auth.currentUser?.sendEmailVerification();
   }
 
   // forgot password

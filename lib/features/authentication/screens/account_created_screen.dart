@@ -44,7 +44,7 @@ class AccountCreatedScreen extends StatelessWidget {
               const SizedBox(height: 8),
 
               const Text(
-                'أرسلنا رابط تفعيل إلى بريدك الإلكتروني. يمكنك البدء في تصفح الخدمات الآن.',
+                'أرسلنا رابط تفعيل إلى بريدك الإلكتروني. يرجى تأكيد بريدك ثم تسجيل الدخول.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 13,
@@ -56,13 +56,9 @@ class AccountCreatedScreen extends StatelessWidget {
               const SizedBox(height: 32),
 
               CustomElevatedButton(
-                text: 'الانتقال إلى الرئيسية',
+                text: 'الانتقال إلى تسجيل الدخول',
                 onPressed: () {
-                  Navigator.pushNamedAndRemoveUntil(
-                    context,
-                    AppRoutes.mainLayout,
-                    (r) => false,
-                  );
+                  Navigator.pushReplacementNamed(context, AppRoutes.login);
                 },
               ),
             ],
